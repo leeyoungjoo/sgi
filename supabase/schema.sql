@@ -15,21 +15,30 @@ create table private.app_users (
   pw_hash text not null
 );
 
-create table public.roster (
-  id int primary key default 1 check (id = 1),
-  data jsonb not null default '{"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
+create table public.rosters (
+  branch text primary key,           -- 영문 코드 (sub.html?branch=ido)
+  name text not null unique,         -- 지부 이름 (이도지부)
+  region text not null,              -- 지역 (제남지역)
+  sort int not null,                 -- 메인 화면 표시 순서
+  data jsonb not null default '{"config":{"districts":[],"target4":null,"targetY":null},"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
   version int not null default 1,
   updated_at timestamptz not null default now(),
   updated_by text
 );
-alter table public.roster enable row level security;
-create policy "roster is readable by anyone" on public.roster for select to anon, authenticated using (true);
-revoke insert, update, delete, truncate on public.roster from anon, authenticated;
-grant select on public.roster to anon, authenticated;
+alter table public.rosters enable row level security;
+create policy "rosters are readable by anyone" on public.rosters for select to anon, authenticated using (true);
+revoke insert, update, delete, truncate on public.rosters from anon, authenticated;
+grant select on public.rosters to anon, authenticated;
+
+insert into public.rosters (branch, name, region, sort) values
+  ('ara','아라지부','제남지역',11), ('ido','이도지부','제남지역',12), ('seogwangyang','서광양지부','제남지역',13),
+  ('ildo','일도지부','중앙지역',21), ('jungang','중앙지부','중앙지역',22), ('donggwangyang','동광양지부','중앙지역',23),
+  ('samhwa','삼화지부','제동지역',31), ('jocheon','조천지부','제동지역',32), ('gujwa','구좌지부','제동지역',33);
 
 -- 저장할 때마다 직전 명단이 여기에 백업됩니다.
 create table private.roster_history (
   id bigserial primary key,
+  branch text not null,
   data jsonb not null,
   version int not null,
   saved_at timestamptz not null default now(),
@@ -55,7 +64,7 @@ begin
 end;
 $$;
 
-create or replace function public.save_roster(p_user text, p_pw text, p_data jsonb, p_version int, p_force boolean default false)
+create or replace function public.save_roster(p_branch text, p_user text, p_pw text, p_data jsonb, p_version int, p_force boolean default false)
 returns int language plpgsql security definer set search_path = '' as $$
 declare
   cur_version int;
@@ -68,22 +77,44 @@ begin
   if jsonb_typeof(p_data) <> 'object' then
     raise exception 'invalid_data' using errcode = '22023';
   end if;
-  select r.version into cur_version from public.roster r where r.id = 1 for update;
+  select r.version into cur_version from public.rosters r where r.branch = p_branch for update;
+  if not found then
+    raise exception 'unknown_branch' using errcode = '22023';
+  end if;
   if not p_force and cur_version is distinct from p_version then
     raise exception 'version_conflict' using errcode = '40001', detail = cur_version::text;
   end if;
-  insert into private.roster_history (data, version, saved_by)
-    select r.data, r.version, r.updated_by from public.roster r where r.id = 1;
-  update public.roster
+  insert into private.roster_history (branch, data, version, saved_by)
+    select r.branch, r.data, r.version, r.updated_by from public.rosters r where r.branch = p_branch;
+  update public.rosters
      set data = p_data, version = version + 1, updated_at = now(), updated_by = p_user
-   where id = 1
+   where branch = p_branch
   returning version into new_version;
   return new_version;
 end;
 $$;
 
+-- 지부별 달성 요약 (메인 화면용): 참석 10회 이상이면 달성
+create or replace function public.roster_completed_count(members jsonb)
+returns int language sql immutable set search_path = '' as $$
+  select count(*)::int
+    from jsonb_array_elements(coalesce(members, '[]'::jsonb)) m
+   where (select count(*) from jsonb_array_elements_text(coalesce(m->'slots', '[]'::jsonb)) s where btrim(s) <> '') >= 10;
+$$;
+
+create or replace view public.roster_summary with (security_invoker = true) as
+select branch, name, region, sort, updated_at,
+       public.roster_completed_count(data->'fourBu') as completed4,
+       public.roster_completed_count(data->'youth')  as completed_y,
+       jsonb_array_length(coalesce(data->'fourBu', '[]'::jsonb)) as people4,
+       jsonb_array_length(coalesce(data->'youth', '[]'::jsonb))  as people_y,
+       nullif(data->'config'->>'target4', '')::int as target4,
+       nullif(data->'config'->>'targetY', '')::int as target_y
+  from public.rosters;
+grant select on public.roster_summary to anon, authenticated;
+
 revoke all on function private.verify_user(text, text) from public, anon, authenticated;
 revoke all on function public.check_login(text, text) from public;
-revoke all on function public.save_roster(text, text, jsonb, int, boolean) from public;
+revoke all on function public.save_roster(text, text, text, jsonb, int, boolean) from public;
 grant execute on function public.check_login(text, text) to anon, authenticated;
-grant execute on function public.save_roster(text, text, jsonb, int, boolean) to anon, authenticated;
+grant execute on function public.save_roster(text, text, text, jsonb, int, boolean) to anon, authenticated;

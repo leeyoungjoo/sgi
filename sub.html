@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>창가청년지부 도전 명단</title>
+  <style>
+    :root {
+      --primary: #1a4d8f;
+      --primary-light: #e8f0fa;
+      --accent: #f59e0b;
+      --green: #10b981;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 50px;
+    }
+    .header {
+      background: linear-gradient(135deg, #1a4d8f 0%, #2563eb 100%);
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(26,77,143,0.2);
+    }
+    .header h1 { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .header p { font-size: 0.92rem; opacity: 0.9; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+    /* Dashboard / Charts */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dash-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid #e5e7eb;
+    }
+    .dash-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .dash-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .bar-bg { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; transition: width 0.3s ease; }
+    .bar-fill.orange { background: linear-gradient(90deg, #f59e0b, #f97316); }
+    .bar-fill.green { background: linear-gradient(90deg, #10b981, #059669); }
+
+    /* Controls */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #4b5563;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-add { background: #10b981; color: #fff; }
+    .btn-html { background: #7c3aed; color: #fff; }
+    .btn-reset { background: #ef4444; color: #fff; }
+    .btn-gh-save { background: #16a34a; color: #fff; }
+    .btn-gh-save.dirty { background: #dc2626; }
+    .btn-gh-save:disabled { opacity: .6; cursor: wait; }
+    .btn-settings { background: #475569; color: #fff; }
+    .btn-config { background: #0f766e; color: #fff; }
+    .header { position: relative; }
+    .back-link {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600;
+      background: rgba(255,255,255,.15); padding: 6px 10px; border-radius: 6px;
+    }
+    .back-link:hover { background: rgba(255,255,255,.28); }
+    @media (max-width: 768px) {
+      .back-link { position: static; transform: none; display: inline-block; margin-bottom: 6px; }
+    }
+    @media print { .back-link { display: none !important; } }
+    .empty-note { padding: 18px; text-align: center; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; margin: 8px 0 16px; }
+    .sync-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; color: #475569; background: #f1f5f9;
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 12px; margin-bottom: 12px;
+    }
+    .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex: none; }
+    .sync-dot.ok { background: #16a34a; }
+    .sync-dot.dirty { background: #f59e0b; }
+    .sync-dot.busy { background: #3b82f6; }
+    .sync-dot.err { background: #dc2626; }
+    .sync-bar .sync-msg { flex: 1; min-width: 0; }
+    .sync-bar a { color: #1a4d8f; }
+    .modal-body .help { font-size: 12px; color: #64748b; line-height: 1.5; margin: 0; }
+    .btn-print { background: #0f766e; color: #fff; }
+    .search-box { display: flex; gap: 4px; align-items: center; }
+    .search-type {
+      padding: 7px 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .btn-search { background: var(--primary); color: #fff; white-space: nowrap; }
+    .search-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      width: 170px;
+    }
+
+    /* Section & District Sub-table */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 22px 0 10px;
+    }
+    .section-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .district-block {
+      margin-bottom: 16px;
+    }
+    .district-subtitle {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      background: #e8f0fa;
+      border-left: 4px solid var(--primary);
+      padding: 6px 12px;
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .district-subtitle span.count-badge {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #1e40af;
+    }
+    .table-wrap {
+      background: var(--card);
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-top: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 960px;
+      font-size: 0.96rem;
+    }
+    thead th {
+      background: #1a4d8f;
+      color: #fff;
+      font-weight: 700;
+      padding: 8px 4px;
+      border: 1px solid #2b6cb0;
+      text-align: center;
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    tbody tr:hover { background: #eff6ff; }
+    tbody tr.dragging {
+      opacity: 0.45;
+      background: #dbeafe !important;
+    }
+    tbody tr.drag-over-top td {
+      border-top: 3px solid #2563eb !important;
+    }
+    tbody tr.drag-over-bottom td {
+      border-bottom: 3px solid #2563eb !important;
+    }
+    tbody td {
+      border: 1px solid #e5e7eb;
+      padding: 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .drag-handle {
+      cursor: grab;
+      color: #6b7280;
+      font-size: 1.05rem;
+      user-select: none;
+      touch-action: none;
+      padding: 4px 2px;
+      display: inline-block;
+      line-height: 1;
+    }
+    .drag-handle:hover { color: var(--primary); }
+    .drag-handle:active { cursor: grabbing; }
+    td input {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: center;
+      font-size: 0.95rem;
+      padding: 4px 2px;
+      font-family: inherit;
+      color: var(--text);
+      border-radius: 4px;
+    }
+    td input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #fff;
+    }
+    .name-dept-input { font-weight: 700; min-width: 112px; }
+    .slot-input { width: 52px; font-weight: 600; color: #1e40af; }
+    .slot-input.filled { background: #dbeafe; border-radius: 4px; }
+    .pct-cell { min-width: 110px; padding: 4px 6px; }
+    .pct-wrap { display: flex; align-items: center; gap: 6px; }
+    .pct-bar { flex: 1; height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .pct-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
+    .pct-text { font-size: 0.93rem; font-weight: 700; min-width: 42px; text-align: right; }
+    .btn-del {
+      background: transparent;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 2px 6px;
+    }
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: right;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+
+    /* 모바일에서는 참석 달(1~10회), 드래그앤드롭 항목, 달성률 그래프 바 숨김 (숫자만 표시) + 셀 너비 최적화 */
+    @media (max-width: 768px) {
+      .slot-col,
+      .drag-col,
+      .pct-bar,
+      .bar-bg,
+      .btn-html,
+      .btn-reset,
+      .btn-print,
+      .btn-add,
+      .del-col,
+      .col-pct {
+        display: none !important;
+      }
+      .dashboard {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px !important;
+        margin-bottom: 12px !important;
+      }
+      .dash-card {
+        padding: 10px 6px !important;
+        text-align: center;
+      }
+      .dash-title {
+        font-size: 0.78rem !important;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        margin-bottom: 4px !important;
+        line-height: 1.25;
+      }
+      .dash-val {
+        font-size: 1.15rem !important;
+        margin-bottom: 0 !important;
+      }
+      .container {
+        padding: 10px 8px;
+      }
+      .toolbar {
+        padding: 10px 8px;
+        gap: 14px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 4px;
+        justify-content: space-between;
+      }
+      .tab-btn {
+        flex: 1 1 0;
+        padding: 9px 6px;
+        font-size: 0.88rem;
+        font-weight: 800;
+        white-space: nowrap;
+        text-align: center;
+        border-radius: 8px;
+        letter-spacing: 0;
+      }
+      .actions {
+        width: 100%;
+        margin-top: 2px;
+      }
+      .search-box {
+        width: 100%;
+        gap: 6px;
+      }
+      .search-type {
+        padding: 10px 8px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        border-radius: 9px;
+      }
+      .search-input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+        border-radius: 9px;
+      }
+      .btn-search {
+        padding: 10px 18px;
+        font-size: 0.94rem;
+        font-weight: 800;
+        border-radius: 9px;
+      }
+
+      table {
+        min-width: 100% !important;
+        width: 100% !important;
+        table-layout: fixed;
+        font-size: 0.92rem;
+      }
+      thead th {
+        padding: 6px 2px !important;
+        font-size: 0.88rem;
+        white-space: nowrap;
+      }
+      tbody td {
+        padding: 4px 2px !important;
+        word-break: keep-all;
+      }
+      /* 모바일 열 너비 재배분 (총 100%): 연번/반/부서/이름/횟수 (달성률·삭제 열 숨김) */
+      th.col-no, td.col-no { width: 13% !important; }
+      th.col-group, td.col-group { width: 20% !important; }
+      th.col-dept, td.col-dept { width: 22% !important; }
+      th.col-name, td.col-name { width: 30% !important; }
+      th.col-cnt, td.col-cnt { width: 15% !important; }
+
+      td input,
+      .dept-select {
+        font-size: 0.91rem !important;
+        padding: 3px 1px !important;
+      }
+      td.col-dept {
+        text-align: center !important;
+      }
+      .dept-select {
+        -webkit-appearance: none;
+        appearance: none;
+        background-image: none;
+        min-width: 0 !important;
+        width: 100% !important;
+        padding: 3px 0 !important;
+        text-align: center !important;
+        text-align-last: center !important;
+        display: block;
+        margin: 0 auto;
+      }
+      .dept-select option {
+        text-align: center;
+      }
+      .name-link {
+        padding: 3px 2px !important;
+        font-size: 0.92rem !important;
+        white-space: nowrap;
+      }
+      .pct-cell {
+        min-width: 0 !important;
+        padding: 3px 2px !important;
+      }
+      .pct-wrap {
+        justify-content: center;
+      }
+      .pct-text {
+        min-width: auto;
+        text-align: center;
+        font-size: 0.91rem !important;
+      }
+      .btn-del {
+        padding: 2px 4px;
+        font-size: 0.85rem;
+      }
+
+      tbody tr {
+        cursor: pointer;
+      }
+      tbody tr:active {
+        background: #dbeafe !important;
+      }
+      /* 모바일에서는 테이블 셀 클릭 시 편집 불가 (읽기 전용) */
+      tbody td input,
+      tbody td select {
+        pointer-events: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+      }
+      .dept-filter-bar {
+        padding: 8px;
+        gap: 4px;
+      }
+      .dept-filter-label {
+        font-size: 0.85rem;
+        margin-right: 2px;
+      }
+      .dept-btn {
+        padding: 6px 11px;
+        font-size: 0.86rem;
+      }
+    }
+
+    /* 인쇄(PDF 저장) 시 A4 용지 맞춤, 브라우저 머리글/바닥글 제거 및 모바일 기준(간결한 열) 출력 */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 10mm;
+    }
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .header {
+        padding: 12px 10px !important;
+        box-shadow: none !important;
+        border-radius: 6px;
+        margin-bottom: 10px;
+      }
+      .header h1 { font-size: 1.15rem !important; }
+      .header p { font-size: 0.75rem !important; }
+      .container {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .dashboard {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px !important;
+        margin-bottom: 10px !important;
+      }
+      .dash-card {
+        padding: 8px 10px !important;
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+      }
+      .dash-title { font-size: 0.68rem !important; }
+      .dash-val { font-size: 1.05rem !important; margin-bottom: 4px !important; }
+      .bar-bg { height: 7px !important; }
+
+      /* 버튼, 툴바, 부서 필터, 삭제/드래그/참석월/달성률 열 숨김 */
+      .toolbar,
+      .dept-filter-bar,
+      .btn-add,
+      .del-col,
+      .drag-col,
+      .slot-col,
+      .col-pct,
+      .hint,
+      .toast,
+      .sync-bar,
+      .modal-overlay {
+        display: none !important;
+      }
+      .print-actpray {
+        display: inline !important;
+        font-weight: 400;
+        color: #374151;
+        font-size: 0.72rem;
+      }
+      th.col-no, td.col-no { width: 8% !important; }
+      th.col-group, td.col-group { width: 12% !important; }
+      th.col-dept, td.col-dept { width: 14% !important; }
+      th.col-name, td.col-name { width: 56% !important; }
+      th.col-cnt, td.col-cnt { width: 10% !important; }
+      td.col-name {
+        text-align: left !important;
+        padding-left: 6px !important;
+      }
+      .section-header {
+        margin: 12px 0 6px !important;
+      }
+      .section-title { font-size: 0.96rem !important; }
+      .district-block {
+        margin-bottom: 10px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .district-subtitle {
+        padding: 4px 10px !important;
+        font-size: 0.82rem !important;
+      }
+      .table-wrap {
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      table {
+        min-width: 100% !important;
+        width: 100% !important;
+        font-size: 0.76rem !important;
+      }
+      thead th {
+        padding: 5px 4px !important;
+      }
+      tbody td {
+        padding: 3px 4px !important;
+      }
+      td input {
+        border: none !important;
+        background: transparent !important;
+        padding: 2px !important;
+        font-size: 0.76rem !important;
+      }
+    }
+
+    .print-actpray { display: none; }
+    /* 이름 클릭 가능 스타일 */
+    .name-link {
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      transition: background 0.15s;
+    }
+    .name-link:hover {
+      background: #dbeafe;
+      text-decoration: underline;
+    }
+
+    /* 레이어 팝업(모달) */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+      animation: modalIn 0.18s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 4px;
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #374151;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .modal-footer {
+      padding: 12px 18px 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+    }
+    .btn-save-modal { background: var(--primary); color: #fff; }
+    .btn-cancel-modal { background: #e5e7eb; color: #374151; }
+
+    /* 부서별 텍스트 색상 */
+    .dept-select {
+      width: 100%;
+      min-width: 88px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: center;
+      text-align-last: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 4px 6px;
+      font-family: inherit;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .dept-select:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #fff;
+    }
+    .dept-jang { color: #1d4ed8; } /* 장년부 - 파랑 */
+    .dept-yeoseong { color: #be185d; } /* 여성부 - 핑크/자주 */
+    .dept-namja { color: #047857; } /* 남자부 - 초록 */
+    .dept-yeoja { color: #6d28d9; } /* 여자부 - 보라 */
+    .dept-etc { color: #374151; }
+
+    /* 부서별 필터 바 */
+    .dept-filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border: 1px solid #e5e7eb;
+    }
+    .dept-filter-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .dept-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #4b5563;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dept-btn:hover { background: #e5e7eb; }
+    .dept-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .dept-btn.d-jang.active { background: #1d4ed8; border-color: #1d4ed8; }
+    .dept-btn.d-yeoseong.active { background: #be185d; border-color: #be185d; }
+    .dept-btn.d-namja.active { background: #047857; border-color: #047857; }
+    .dept-btn.d-yeoja.active { background: #6d28d9; border-color: #6d28d9; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a class="back-link" href="index.html">← 전체 현황</a>
+    <h1 id="pageTitle">창가청년지부 도전 명단</h1>
+  </div>
+
+  <div class="container">
+    <!-- 저장 상태 -->
+    <div class="sync-bar" id="syncBar">
+      <span class="sync-dot busy" id="syncDot"></span>
+      <span class="sync-msg" id="syncMsg">명단을 불러오는 중...</span>
+    </div>
+
+    <!-- 달성 퍼센트 그래프 대시보드 -->
+    <div class="dashboard" id="dashboard" style="display: grid;"></div>
+
+    <!-- 지구 탭 & 액션 툴바 -->
+    <div class="toolbar">
+      <div class="tabs" id="districtTabs">
+
+      </div>
+      <div class="actions">
+        <div class="search-box">
+          <select class="search-type" id="searchType">
+            <option value="name">회원명</option>
+            <option value="activator">활동/기원</option>
+            <option value="connection">연고자</option>
+          </select>
+          <input type="text" class="search-input" id="searchInput" placeholder="검색어 입력...">
+          <button class="btn btn-search" onclick="runSearch()">검색</button>
+        </div>
+        <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
+        <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
+        <button class="btn btn-html" onclick="exportHTML()">HTML 백업</button>
+        <button class="btn btn-reset" onclick="resetData()">되돌리기</button>
+        <button class="btn btn-config" onclick="openConfig()" title="지구 목록과 목표 인원 설정">⚙ 지부 설정</button>
+        <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
+      </div>
+    </div>
+
+    <!-- 부서별 필터 바 -->
+    <div class="dept-filter-bar" id="deptFilterBar">
+      <!--span class="dept-filter-label">부서:</span-->
+      <button class="dept-btn active" data-dept="전체">전체</button>
+      <button class="dept-btn d-jang" data-dept="장년부">장년부</button>
+      <button class="dept-btn d-yeoseong" data-dept="여성부">여성부</button>
+      <button class="dept-btn d-namja" data-dept="남자부">남자부</button>
+      <button class="dept-btn d-yeoja" data-dept="여자부">여자부</button>
+    </div>
+
+    <!-- 4부/청년부 섹션 -->
+    <div id="section-regular" style="display: block;">
+      <!-- 4부 명단 섹션 -->
+      <div class="section-header">
+        <div class="section-title">1. 4부 도전 명단</div>
+      </div>
+      <div id="container-fourBu"></div>
+
+      <!-- 청년부 명단 섹션 -->
+      <div class="section-header" style="margin-top:26px;">
+        <div class="section-title">2. 청년부 명단</div>
+      </div>
+      <div id="container-youth"></div>
+    </div>
+
+    <!-- 회우 섹션 -->
+    <div id="section-newMembers" style="display:none;">
+      <div class="section-header">
+        <div class="section-title">회우 명단</div>
+      </div>
+      <div id="container-newMembers"></div>
+    </div>
+
+    <div class="hint">※ <b>이름</b>을 클릭하면 활동및기원자·연고자 및 이름을 편집할 수 있는 팝업이 열립니다. 셀을 클릭해 입력·수정하면 달성률 그래프가 즉시 갱신되며, PC에서는 좌측 <b>⋮⋮</b> 핸들을 드래그해 같은 지구 내에서 순서를 변경할 수 있습니다. 수정한 내용을 보관하거나 공유하려면 <b>[저장]</b>을 누르세요.</div>
+  </div>
+
+  <!-- 회원 상세 정보 레이어 팝업 -->
+  <div class="modal-overlay" id="memberModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">회원 상세 정보</h3>
+        <button class="modal-close" onclick="closeModal()" title="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="mName">이름</label>
+          <input type="text" id="mName" placeholder="이름 입력">
+        </div>
+        <div class="form-group">
+          <label for="mActPray">활동자 / 기원자 (콤마로 구분, / 로 분리)</label>
+          <input type="text" id="mActPray" placeholder="예: 홍길동 / 김철수, 이영희">
+        </div>
+        <div class="form-group">
+          <label for="mConnection">연고자</label>
+          <input type="text" id="mConnection" placeholder="연고자 입력">
+        </div>
+        <div class="form-group" id="mMonthsGroup">
+          <label for="mMonths">참석한 달 (콤마로 구분, 최대 10개)</label>
+          <input type="text" id="mMonths" placeholder="예: 26.01, 26.02, 26.03">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
+        <button class="btn btn-save-modal" onclick="saveModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="loginModal" onclick="if(event.target===this) closeLogin()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>로그인</h3>
+        <button class="modal-close" onclick="closeLogin()" title="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="help">명단은 누구나 볼 수 있고, 수정한 내용을 <b>저장</b>하려면 로그인해야 합니다.</p>
+        <div class="form-group">
+          <label for="lUser">아이디</label>
+          <input type="text" id="lUser" autocomplete="username" autocapitalize="off">
+        </div>
+        <div class="form-group">
+          <label for="lPw">비밀번호</label>
+          <input type="password" id="lPw" autocomplete="current-password">
+        </div>
+        <label class="help" style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="lRemember" checked> 이 기기에서 로그인 유지
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel-modal" onclick="closeLogin()">취소</button>
+        <button class="btn btn-save-modal" id="btnDoLogin" onclick="doLogin()">로그인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="configModal" onclick="if(event.target===this) closeConfig()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>지부 설정</h3>
+        <button class="modal-close" onclick="closeConfig()" title="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="cDistricts">지구 목록 (콤마로 구분)</label>
+          <input type="text" id="cDistricts" placeholder="예: 공설, 산장, 이도">
+        </div>
+        <div class="form-group">
+          <label for="cTarget4">4부 정규좌담회 목표 인원</label>
+          <input type="number" id="cTarget4" min="0" placeholder="예: 30">
+        </div>
+        <div class="form-group">
+          <label for="cTargetY">청년부 목표 인원</label>
+          <input type="number" id="cTargetY" min="0" placeholder="예: 10">
+        </div>
+        <p class="help">적용한 뒤 <b>저장</b>을 눌러야 서버에 반영됩니다. 지구 이름을 바꾸면 그 지구에 속한 회원의 지구도 함께 바뀝니다(순서대로 대응).</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-cancel-modal" onclick="closeConfig()">취소</button>
+        <button class="btn btn-save-modal" onclick="applyConfig()">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">저장되었습니다.</div>
+
+  <script>
+    let DISTRICTS = [];
+    const params = new URLSearchParams(location.search);
+    const BRANCH_PARAM = (params.get("branch") || "").trim();
+    let BRANCH = null;       // 영문 코드 (예: ido)
+    let BRANCH_NAME = "";    // 지부 이름 (예: 이도지부)
+
+
+    const EMPTY_DATA = { config: { districts: [], target4: null, targetY: null }, fourBu: [], youth: [], newMembers: [] };
+    let state = JSON.parse(JSON.stringify(EMPTY_DATA));
+    let currentDistrict = "전체";
+    let currentDept = "전체";
+    let searchQuery = "";
+    let searchType = "name";
+
+    let dragSrcKey = null;
+    let dragSrcDist = null;
+    let dragSrcIdx = null;
+    let allowDrag = false;
+
+
+    function printPage() {
+      window.print();
+    }
+
+    async function resetData() {
+      const msg = isDirty()
+        ? "저장하지 않은 수정 내용을 버리고 저장된 최신 명단을 다시 불러오시겠습니까?"
+        : "저장된 최신 명단을 다시 불러오시겠습니까?";
+      if (!confirm(msg)) return;
+      if (await loadRemote()) showToast("최신 명단으로 되돌렸습니다.");
+    }
+
+    let lastIsMobile = window.innerWidth <= 768;
+    window.addEventListener("resize", () => {
+      const nowIsMobile = window.innerWidth <= 768;
+      if (nowIsMobile !== lastIsMobile) {
+        lastIsMobile = nowIsMobile;
+        renderAll();
+      }
+    });
+
+    /* ================= Supabase REST API 연동 =================
+       - 읽기: GET  {SB_URL}/rest/v1/roster?id=eq.1   (누구나)
+       - 쓰기: POST {SB_URL}/rest/v1/rpc/save_roster  (아이디/비밀번호를 서버에서 확인)
+       아이디/비밀번호는 서버(DB)에 암호화된 해시로만 저장되어 있고, 이 파일에는 없습니다.
+       공개용 키(publishable key)는 브라우저에 노출되어도 되는 키입니다.
+    ============================================================ */
+    const SB_URL = "https://thzyogofhlsyygvrphja.supabase.co";
+    const SB_KEY = "sb_publishable_KgTzqu0nD5VGyaXZ3f5NXg_4OdNi39C";
+
+    let remoteVersion = null; // 마지막으로 읽거나 저장한 서버 버전
+    let savedJson = null;     // 마지막으로 서버와 일치했던 state 의 JSON
+    let saving = false;
+    let auth = loadAuth();
+
+    function loadAuth() {
+      try {
+        const a = JSON.parse(localStorage.getItem("rosterAuth") || sessionStorage.getItem("rosterAuth") || "null");
+        if (a && a.user && a.pw) return a;
+      } catch (e) {}
+      return null;
+    }
+
+    function sbHeaders(extra = {}) {
+      return { "apikey": SB_KEY, "Content-Type": "application/json", ...extra };
+    }
+
+    async function sbError(res) {
+      let body = {};
+      try { body = await res.json(); } catch (e) {}
+      const msg = body.message || "";
+      if (msg.includes("invalid_login")) return { code: "login", text: "아이디 또는 비밀번호가 올바르지 않습니다." };
+      if (msg.includes("version_conflict")) return { code: "conflict", text: "다른 사람이 먼저 저장했습니다." };
+      if (msg.includes("unknown_branch")) return { code: "other", text: "지부를 찾을 수 없습니다." };
+      return { code: "other", text: `서버 오류 (${res.status}) ${msg}` };
+    }
+
+    function normalizeData(d) {
+      d = d && typeof d === "object" ? d : {};
+      ["fourBu", "youth", "newMembers"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+      d.config = { districts: [], target4: null, targetY: null, ...(d.config || {}) };
+      if (!Array.isArray(d.config.districts)) d.config.districts = [];
+      return d;
+    }
+
+    async function fetchRemote() {
+      // branch 파라미터는 영문 코드(ido) 또는 지부 이름(이도지부) 모두 허용
+      const col = /^[a-z0-9_-]+$/i.test(BRANCH_PARAM) ? "branch" : "name";
+      const res = await fetch(`${SB_URL}/rest/v1/rosters?${col}=eq.${encodeURIComponent(BRANCH_PARAM)}&select=branch,name,data,version,updated_at`, { headers: sbHeaders(), cache: "no-store" });
+      if (!res.ok) throw new Error((await sbError(res)).text);
+      const rows = await res.json();
+      if (!rows.length) throw new Error(`'${escapeHtml(BRANCH_PARAM)}' 지부를 찾을 수 없습니다. <a href="index.html">전체 현황으로</a>`);
+      setBranch(rows[0].branch, rows[0].name);
+      return { data: normalizeData(rows[0].data), version: rows[0].version, updatedAt: rows[0].updated_at };
+    }
+
+    function isDirty() { return savedJson !== null && JSON.stringify(state) !== savedJson; }
+
+    function setSync(kind, msg) {
+      document.getElementById("syncDot").className = "sync-dot " + kind;
+      document.getElementById("syncMsg").innerHTML = msg;
+    }
+
+    let lastUpdatedAt = null;
+    function updatedText() {
+      if (!lastUpdatedAt) return "";
+      const d = new Date(lastUpdatedAt);
+      return ` · 마지막 저장 ${d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function updateLoginButton() {
+      const b = document.getElementById("btnLogin");
+      b.textContent = auth ? "로그아웃" : "로그인";
+      b.title = auth ? `${auth.user} 로그인됨` : "저장하려면 로그인";
+    }
+
+    function updateSyncStatus() {
+      updateLoginButton();
+      if (saving || savedJson === null) return;
+      const btn = document.getElementById("btnSave");
+      if (isDirty()) {
+        btn.classList.add("dirty");
+        btn.textContent = "저장 *";
+        setSync("dirty", "저장하지 않은 변경 사항이 있습니다. <b>저장</b>을 눌러야 다른 사람에게도 보입니다." + (auth ? "" : " (저장하려면 로그인 필요)"));
+      } else {
+        btn.classList.remove("dirty");
+        btn.textContent = "저장";
+        setSync("ok", "최신 명단입니다" + updatedText() + (auth ? ` · ${auth.user} 로그인됨` : ""));
+      }
+    }
+
+    function setBranch(code, name) {
+      BRANCH = code;
+      BRANCH_NAME = name;
+      document.getElementById("pageTitle").textContent = `${name} 창가청년지부 도전 명단`;
+      document.title = `${name} 창가청년지부 도전 명단`;
+    }
+
+    function applyRemote(r) {
+      state = r.data;
+      renderTabs();
+      remoteVersion = r.version;
+      lastUpdatedAt = r.updatedAt;
+      savedJson = JSON.stringify(state);
+      renderAll();
+      updateSyncStatus();
+    }
+
+    async function loadRemote() {
+      setSync("busy", "명단을 불러오는 중...");
+      try {
+        applyRemote(await fetchRemote());
+        return true;
+      } catch (err) {
+        setSync("err", `명단을 불러오지 못했습니다: ${err.message} <a href="#" onclick="loadRemote();return false;">다시 시도</a>`);
+        return false;
+      }
+    }
+
+    async function callSave(force) {
+      return fetch(`${SB_URL}/rest/v1/rpc/save_roster`, {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify({ p_branch: BRANCH, p_user: auth.user, p_pw: auth.pw, p_data: state, p_version: remoteVersion, p_force: !!force })
+      });
+    }
+
+    let pendingSaveAfterLogin = false;
+
+    async function saveRoster() {
+      if (saving) return;
+      if (!auth) {
+        pendingSaveAfterLogin = true;
+        openLogin();
+        return;
+      }
+      if (savedJson !== null && !isDirty()) {
+        showToast("변경 사항이 없습니다.");
+        return;
+      }
+      const btn = document.getElementById("btnSave");
+      saving = true;
+      btn.disabled = true;
+      setSync("busy", "저장하는 중...");
+      try {
+        let res = await callSave(false);
+        if (!res.ok) {
+          const e = await sbError(res);
+          if (e.code === "conflict") {
+            saving = false;
+            if (confirm("다른 사람이 먼저 명단을 수정해 저장했습니다.\n\n[확인] 내 수정 내용으로 덮어쓰기\n[취소] 내 수정을 버리고 최신 명단 불러오기")) {
+              saving = true;
+              res = await callSave(true);
+              if (!res.ok) throw await sbError(res);
+            } else {
+              await loadRemote();
+              showToast("최신 명단을 불러왔습니다.");
+              return;
+            }
+          } else {
+            throw e;
+          }
+        }
+        remoteVersion = await res.json();
+        lastUpdatedAt = new Date().toISOString();
+        savedJson = JSON.stringify(state);
+        saving = false;
+        updateSyncStatus();
+        showToast("저장되었습니다.");
+      } catch (err) {
+        saving = false;
+        const text = err.text || err.message || String(err);
+        if (err.code === "login") { logout(true); }
+        setSync("err", `저장 실패: ${text}`);
+        alert(`저장 실패: ${text}`);
+      } finally {
+        saving = false;
+        btn.disabled = false;
+      }
+    }
+
+    function openLogin() {
+      if (auth) {
+        if (confirm(`${auth.user} 계정에서 로그아웃하시겠습니까?`)) logout();
+        return;
+      }
+      document.getElementById("lUser").value = "";
+      document.getElementById("lPw").value = "";
+      document.getElementById("loginModal").classList.add("show");
+      setTimeout(() => document.getElementById("lUser").focus(), 50);
+    }
+
+    function closeLogin() {
+      document.getElementById("loginModal").classList.remove("show");
+      pendingSaveAfterLogin = false;
+    }
+
+    async function doLogin() {
+      const user = document.getElementById("lUser").value.trim();
+      const pw = document.getElementById("lPw").value;
+      if (!user || !pw) { showToast("아이디와 비밀번호를 입력하세요."); return; }
+      const btn = document.getElementById("btnDoLogin");
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_user: user, p_pw: pw })
+        });
+        if (!res.ok) throw new Error((await sbError(res)).text);
+        if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
+        auth = { user, pw };
+        const store = document.getElementById("lRemember").checked ? localStorage : sessionStorage;
+        store.setItem("rosterAuth", JSON.stringify(auth));
+        const thenSave = pendingSaveAfterLogin;
+        closeLogin();
+        updateSyncStatus();
+        showToast("로그인되었습니다.");
+        if (thenSave) saveRoster();
+      } catch (err) {
+        alert(`로그인 실패: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function logout(silent) {
+      auth = null;
+      localStorage.removeItem("rosterAuth");
+      sessionStorage.removeItem("rosterAuth");
+      updateSyncStatus();
+      if (!silent) showToast("로그아웃되었습니다.");
+    }
+
+    document.getElementById("lPw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+    document.getElementById("lUser").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("lPw").focus(); });
+
+    window.addEventListener("beforeunload", e => {
+      if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    function exportHTML() {
+      const docClone = document.documentElement.cloneNode(true);
+      // 백업 파일은 인터넷 없이도 열리도록 현재 데이터를 내장
+      const backup = docClone.ownerDocument.createElement("script");
+      backup.textContent = `window.__BACKUP_DATA__ = ${JSON.stringify(state).replace(/</g, "\\u003c")}; window.__BACKUP_BRANCH__ = ${JSON.stringify({ branch: BRANCH, name: BRANCH_NAME })};`;
+      docClone.querySelector("head").appendChild(backup);
+
+      const fullHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}${String(today.getMonth()+1).padStart(2,"0")}${String(today.getDate()).padStart(2,"0")}`;
+      a.download = `${BRANCH_NAME || "지부"}_창가청년지부_도전명단_${dateStr}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("현재 내용이 담긴 HTML 백업 파일을 내려받았습니다.");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function getCount(slots) {
+      return slots.filter(s => s && s.trim() !== "").length;
+    }
+
+    function calcStats(list) {
+      const totalPeople = list.length;
+      if (totalPeople === 0) return { people: 0, totalChecks: 0, maxChecks: 0, pct: 0, completed: 0 };
+      let totalChecks = 0;
+      let completed = 0;
+      list.forEach(m => {
+        const c = getCount(m.slots);
+        totalChecks += c;
+        if (c >= 10) completed++;
+      });
+      const maxChecks = totalPeople * 10;
+      const pct = Math.round((totalChecks / maxChecks) * 100);
+      return { people: totalPeople, totalChecks, maxChecks, pct, completed };
+    }
+
+    function renderDashboard() {
+      const all4 = state.fourBu.filter(m => currentDistrict === "전체" || m.district === currentDistrict);
+      const allY = state.youth.filter(m => currentDistrict === "전체" || m.district === currentDistrict);
+      const sAll = calcStats([...all4, ...allY]);
+      const s4 = calcStats(all4);
+      const sY = calcStats(allY);
+
+      if (currentDistrict !== "전체") {
+        const html = `
+          <div class="dash-card">
+            <div class="dash-title"><span>창가청년지부</span><span>${currentDistrict}지구</span></div>
+            <div class="dash-val">${sAll.completed}명</div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-title"><span>4부 정규좌담회</span><span>${currentDistrict}지구</span></div>
+            <div class="dash-val" style="color:#f97316;">${s4.completed}명</div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-title"><span>청년부</span><span>${currentDistrict}지구</span></div>
+            <div class="dash-val" style="color:#10b981;">${sY.completed}명</div>
+          </div>
+        `;
+        document.getElementById("dashboard").innerHTML = html;
+        return;
+      }
+
+      const target4 = Number(state.config.target4) || 0;
+      const targetY = Number(state.config.targetY) || 0;
+      const targetAll = target4 + targetY;
+      if (!targetAll) {
+        document.getElementById("dashboard").innerHTML = `
+          <div class="dash-card"><div class="dash-title"><span>창가청년지부</span><span>목표 미설정</span></div><div class="dash-val">${sAll.completed}명</div></div>
+          <div class="dash-card"><div class="dash-title"><span>4부 정규좌담회</span><span>목표 미설정</span></div><div class="dash-val" style="color:#f97316;">${s4.completed}명</div></div>
+          <div class="dash-card"><div class="dash-title"><span>청년부</span><span>목표 미설정</span></div><div class="dash-val" style="color:#10b981;">${sY.completed}명</div></div>`;
+        return;
+      }
+
+      const pctOf = (n, t) => t ? Math.round((n / t) * 100) : 0;
+      const pct4 = pctOf(s4.completed, target4);
+      const pctY = pctOf(sY.completed, targetY);
+      const pctAll = pctOf(sAll.completed, targetAll);
+
+      const html = `
+        <div class="dash-card">
+          <div class="dash-title"><span>창가청년지부 </span><span>${sAll.completed} / ${targetAll}명</span></div>
+          <div class="dash-val">${pctAll}%</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pctAll)}%"></div></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-title"><span>4부 정규좌담회 </span><span>${s4.completed} / ${target4}명 </span></div>
+          <div class="dash-val" style="color:#f97316;">${pct4}%</div>
+          <div class="bar-bg"><div class="bar-fill orange" style="width:${Math.min(100, pct4)}%"></div></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-title"><span>청년부 </span><span>${sY.completed} / ${targetY}명</span></div>
+          <div class="dash-val" style="color:#10b981;">${pctY}%</div>
+          <div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctY)}%"></div></div>
+        </div>
+      `;
+      document.getElementById("dashboard").innerHTML = html;
+    }
+
+    function barColor(pct) {
+      if (pct >= 100) return "#10b981";
+      if (pct >= 70) return "#3b82f6";
+      if (pct >= 40) return "#f59e0b";
+      return "#94a3b8";
+    }
+
+    function clearDragStyles(tbody) {
+      tbody.querySelectorAll("tr").forEach(row => {
+        row.classList.remove("dragging", "drag-over-top", "drag-over-bottom");
+      });
+    }
+
+    function getDeptClass(dept) {
+      if (dept === "장년부") return "dept-jang";
+      if (dept === "여성부") return "dept-yeoseong";
+      if (dept === "남자부") return "dept-namja";
+      if (dept === "여자부") return "dept-yeoja";
+      return "dept-etc";
+    }
+
+    function formatNameDept(m) {
+      return m.dept ? `${m.name}(${m.dept})` : m.name;
+    }
+
+    function updateNameDept(key, idx, val) {
+      const trimmed = val.trim();
+      const match = trimmed.match(/^(.+?)\s*\(([^)]*)\)$/);
+      if (match) {
+        state[key][idx].name = match[1].trim();
+        state[key][idx].dept = match[2].trim();
+      } else {
+        state[key][idx].name = trimmed;
+      }
+      renderAll();
+    }
+
+    function renderDistrictTables(key) {
+      const container = document.getElementById("container-" + key);
+      const q = searchQuery.trim().toLowerCase();
+      const slotHeaderTitle = key === "fourBu"
+        ? "정규좌담회 참석 (예: 26.01)"
+        : "창가청년스쿨 / 1:1근행회 참석 (예: 26.02)";
+
+      let groups = [];
+      if (key === "fourBu" && !DISTRICTS.length) {
+        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <b>⚙ 지부 설정</b>에서 지구를 추가하세요.</div>`;
+        return;
+      }
+      if (key === "fourBu") {
+        const targetDistricts = currentDistrict === "전체" ? DISTRICTS : [currentDistrict];
+        groups = targetDistricts.map(dist => ({
+          id: dist,
+          title: `${dist}지구`,
+          filterFn: m => m.district === dist
+        }));
+      } else {
+        groups = ["남자부", "여자부"].map(dept => ({
+          id: dept,
+          title: `${dept}`,
+          filterFn: m => m.dept === dept && (currentDistrict === "전체" || m.district === currentDistrict)
+        }));
+      }
+
+      container.innerHTML = groups.map(grp => {
+        const rows = state[key]
+          .map((m, idx) => ({ m, idx }))
+          .filter(({ m }) => {
+            const matchG = grp.filterFn(m);
+            const matchDept = currentDept === "전체" || m.dept === currentDept;
+            const actPrayText = getActPray(m).toLowerCase();
+            let matchQ = true;
+            if (q) {
+              if (searchType === "activator") {
+                matchQ = actPrayText.includes(q);
+              } else if (searchType === "connection") {
+                matchQ = (m.connection || "").toLowerCase().includes(q);
+              } else {
+                matchQ = (m.name || "").toLowerCase().includes(q);
+              }
+            }
+            return matchG && matchDept && matchQ;
+          });
+
+        const grpStats = calcStats(rows.map(r => r.m));
+        const targetCount = 10;
+        const grpCompletedPct = Math.round((grpStats.completed / targetCount) * 100);
+
+        const emptyColSpan = window.innerWidth <= 768 ? 5 : 18;
+        const bodyHtml = rows.length === 0
+          ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
+          : rows.map(({ m, idx }, viewIdx) => {
+              const cnt = getCount(m.slots);
+              const pct = Math.min(100, Math.round((cnt / 10) * 100));
+              const slotCells = m.slots.map((val, sIdx) => `
+                <td class="slot-col">
+                  <input type="text" class="slot-input ${val.trim() ? 'filled' : ''}"
+                    value="${val}" placeholder="-"
+                    onchange="updateSlot('${key}', ${idx}, ${sIdx}, this.value)" />
+                </td>
+              `).join("");
+
+              return `
+                <tr draggable="true" data-key="${key}" data-dist="${grp.id}" data-idx="${idx}" onclick="onRowClick(event, '${key}', ${idx})">
+                  <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
+                  <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
+                  <td class="col-group"><input type="text" value="${m.group}" onchange="updateField('${key}', ${idx}, 'group', this.value)" /></td>
+                  <td class="col-dept">
+                    <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateField('${key}', ${idx}, 'dept', this.value)">
+                      ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
+                    </select>
+                  </td>
+                  <td class="col-name"><span class="name-link" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${getActPray(m) ? `<span class="print-actpray"> (${getActPray(m)})</span>` : ''}</td>
+                  ${slotCells}
+                  <td class="col-cnt" style="font-weight:800;color:${cnt >= 10 ? '#10b981' : '#1a4d8f'};">${cnt}</td>
+                  <td class="pct-cell col-pct">
+                    <div class="pct-wrap">
+                      <div class="pct-bar"><div class="pct-fill" style="width:${pct}%;background:${barColor(pct)};"></div></div>
+                      <span class="pct-text" style="color:${barColor(pct)};">${pct}%</span>
+                    </div>
+                  </td>
+                  <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteRow('${key}', ${idx})">×</button></td>
+                </tr>
+              `;
+            }).join("");
+
+        return `
+          <div class="district-block">
+            <div class="district-subtitle">
+              <span>${grp.title}</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="count-badge">${rows.length}명</span>
+                <button class="btn btn-add" style="padding:4px 10px;font-size:0.78rem;" onclick="addRow('${key}', '${grp.id}')">+ 행 추가</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th rowspan="2" class="drag-col" style="width:32px;">이동</th>
+                    <th rowspan="2" class="col-no" style="width:42px;">연번</th>
+                    <th rowspan="2" class="col-group" style="width:70px;">반</th>
+                    <th rowspan="2" class="col-dept" style="width:94px;">부서</th>
+                    <th rowspan="2" class="col-name" style="width:82px;">이름</th>
+                    <th colspan="10" class="slot-col">${slotHeaderTitle}</th>
+                    <th rowspan="2" class="col-cnt" style="width:48px;">횟수</th>
+                    <th rowspan="2" class="col-pct" style="width:125px;">달성률</th>
+                    <th rowspan="2" class="del-col col-del" style="width:36px;">삭제</th>
+                  </tr>
+                  <tr>
+                    <th class="slot-col">1</th><th class="slot-col">2</th><th class="slot-col">3</th><th class="slot-col">4</th><th class="slot-col">5</th>
+                    <th class="slot-col">6</th><th class="slot-col">7</th><th class="slot-col">8</th><th class="slot-col">9</th><th class="slot-col">10</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-${key}-${grp.id}">${bodyHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      groups.forEach(grp => {
+        const tbody = document.getElementById(`tbody-${key}-${grp.id}`);
+        if (tbody) attachDragEvents(tbody, key, grp.id);
+      });
+    }
+
+    function attachDragEvents(tbody, key, dist) {
+      const trs = tbody.querySelectorAll("tr[draggable='true']");
+
+      trs.forEach(tr => {
+        const handle = tr.querySelector(".drag-handle");
+
+        if (handle) {
+          handle.addEventListener("mousedown", () => { allowDrag = true; });
+          handle.addEventListener("mouseup", () => { allowDrag = false; });
+        }
+
+        tr.addEventListener("dragstart", e => {
+          const tag = e.target.tagName ? e.target.tagName.toLowerCase() : "";
+          if (!allowDrag || ["input", "select", "button", "option"].includes(tag)) {
+            e.preventDefault();
+            return;
+          }
+          dragSrcKey = key;
+          dragSrcDist = dist;
+          dragSrcIdx = parseInt(tr.dataset.idx, 10);
+          tr.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(dragSrcIdx));
+        });
+
+        tr.addEventListener("dragover", e => {
+          if (dragSrcKey !== key || dragSrcDist !== dist) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+
+          const targetIdx = parseInt(tr.dataset.idx, 10);
+          if (targetIdx === dragSrcIdx) {
+            tr.classList.remove("drag-over-top", "drag-over-bottom");
+            return;
+          }
+
+          const rect = tr.getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          tbody.querySelectorAll("tr").forEach(r => r.classList.remove("drag-over-top", "drag-over-bottom"));
+
+          if (e.clientY < midY) {
+            tr.classList.add("drag-over-top");
+          } else {
+            tr.classList.add("drag-over-bottom");
+          }
+        });
+
+        tr.addEventListener("dragleave", () => {
+          tr.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+
+        tr.addEventListener("drop", e => {
+          if (dragSrcKey !== key || dragSrcDist !== dist) return;
+          e.preventDefault();
+
+          const targetIdx = parseInt(tr.dataset.idx, 10);
+          const isTop = tr.classList.contains("drag-over-top");
+          clearDragStyles(tbody);
+
+          if (dragSrcIdx === null || isNaN(targetIdx) || dragSrcIdx === targetIdx) return;
+
+          let insertIdx = isTop ? targetIdx : targetIdx + 1;
+          const [movedItem] = state[key].splice(dragSrcIdx, 1);
+          if (dragSrcIdx < insertIdx) insertIdx--;
+          state[key].splice(insertIdx, 0, movedItem);
+
+          dragSrcKey = null;
+          dragSrcDist = null;
+          dragSrcIdx = null;
+          allowDrag = false;
+
+          renderAll();
+          showToast("행 순서가 변경되었습니다.");
+        });
+
+        tr.addEventListener("dragend", () => {
+          clearDragStyles(tbody);
+          dragSrcKey = null;
+          dragSrcDist = null;
+          dragSrcIdx = null;
+          allowDrag = false;
+        });
+      });
+    }
+
+    function updateField(key, idx, field, value) {
+      state[key][idx][field] = value;
+      renderAll();
+    }
+
+    function updateSlot(key, idx, sIdx, value) {
+      state[key][idx].slots[sIdx] = value.trim();
+      renderAll();
+    }
+
+    function addRow(key, grpId) {
+      const isYouth = key === "youth";
+      const dist = isYouth
+        ? (currentDistrict === "전체" || currentDistrict === "신입회원" ? (DISTRICTS[0] || "") : currentDistrict)
+        : (grpId || (currentDistrict === "전체" ? (DISTRICTS[0] || "") : currentDistrict));
+      const dept = isYouth
+        ? (grpId || "남자부")
+        : "여성부";
+      state[key].push({
+        no: state[key].length + 1,
+        dept: dept,
+        district: dist,
+        group: "",
+        name: "신규회원",
+        actPray: "",
+        connection: "",
+        slots: ["", "", "", "", "", "", "", "", "", ""]
+      });
+      renderAll();
+      const targetLabel = isYouth ? dept : `${dist}지구`;
+      showToast(`${targetLabel}에 새 행이 추가되었습니다.`);
+    }
+
+    function deleteRow(key, idx) {
+      if (confirm(`'${formatNameDept(state[key][idx])}' 항목을 삭제하시겠습니까?`)) {
+        state[key].splice(idx, 1);
+        renderAll();
+      }
+    }
+
+
+    let modalKey = null;
+    let modalIdx = null;
+
+    function getActPray(m) {
+      if (m.actPray !== undefined) return m.actPray;
+      const parts = [m.activator, m.prayer].filter(v => v && String(v).trim() !== "");
+      return parts.join(" / ");
+    }
+
+    function onRowClick(e, key, idx) {
+      if (window.innerWidth > 768) return;
+      if (e.target.closest(".name-link")) return;
+      openModal(key, idx);
+    }
+
+    function openModal(key, idx) {
+      modalKey = key;
+      modalIdx = idx;
+      const m = state[key][idx];
+      document.getElementById("modalTitle").textContent = `${formatNameDept(m)} 상세 정보`;
+      document.getElementById("mName").value = m.name || "";
+      document.getElementById("mActPray").value = getActPray(m);
+      document.getElementById("mConnection").value = m.connection || "";
+      const monthsGroup = document.getElementById("mMonthsGroup");
+      const monthsInput = document.getElementById("mMonths");
+      if (key === "newMembers") {
+        monthsGroup.style.display = "none";
+      } else {
+        monthsGroup.style.display = "flex";
+        monthsInput.value = (m.slots || []).map(s => (s || "").trim()).filter(Boolean).join(", ");
+      }
+      document.getElementById("memberModal").classList.add("show");
+    }
+
+    function closeModal() {
+      document.getElementById("memberModal").classList.remove("show");
+      modalKey = null;
+      modalIdx = null;
+    }
+
+    function saveModal() {
+      if (modalKey === null || modalIdx === null) return;
+      const m = state[modalKey][modalIdx];
+      const nameVal = document.getElementById("mName").value.trim();
+      if (nameVal) m.name = nameVal;
+      // 콤마로 구분된 이름을 정리하여 저장
+      const rawActPray = document.getElementById("mActPray").value;
+      m.actPray = rawActPray
+        .split("/")
+        .map(part => part.split(",").map(s => s.trim()).filter(Boolean).join(", "))
+        .filter(Boolean)
+        .join(" / ");
+      delete m.activator;
+      delete m.prayer;
+      m.connection = document.getElementById("mConnection").value.trim();
+      if (modalKey !== "newMembers") {
+        const rawMonths = document.getElementById("mMonths").value;
+        const parsed = rawMonths.split(",").map(s => s.trim()).filter(Boolean).slice(0, 10);
+        const newSlots = ["", "", "", "", "", "", "", "", "", ""];
+        for (let i = 0; i < parsed.length; i++) {
+          newSlots[i] = parsed[i];
+        }
+        m.slots = newSlots;
+      }
+      closeModal();
+      renderAll();
+      showToast("상세 정보가 저장되었습니다.");
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeModal();
+    });
+
+
+    function renderNewMembers() {
+      const container = document.getElementById("container-newMembers");
+      const q = searchQuery.trim().toLowerCase();
+      if (!state.newMembers) state.newMembers = [];
+
+      if (!DISTRICTS.length) {
+        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <b>⚙ 지부 설정</b>에서 지구를 추가하세요.</div>`;
+        return;
+      }
+      container.innerHTML = DISTRICTS.map(dist => {
+        const rows = state.newMembers
+          .map((m, idx) => ({ m, idx }))
+          .filter(({ m }) => {
+            if (m.district !== dist) return false;
+            if (currentDept !== "전체" && m.dept !== currentDept) return false;
+            if (!q) return true;
+            const actPrayText = getActPray(m).toLowerCase();
+            if (searchType === "activator") return actPrayText.includes(q);
+            if (searchType === "connection") return (m.connection || "").toLowerCase().includes(q);
+            return (m.name || "").toLowerCase().includes(q);
+          });
+
+        const emptyColSpan = window.innerWidth <= 768 ? 5 : 7;
+        const bodyHtml = rows.length === 0
+          ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
+          : rows.map(({ m, idx }, viewIdx) => `
+              <tr draggable="true" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
+                <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
+                <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
+                <td class="col-dept">
+                  <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateNewMemberField(${idx}, 'dept', this.value)">
+                    ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
+                  </select>
+                </td>
+                <td class="col-group"><input type="text" value="${m.group || ''}" onchange="updateNewMemberField(${idx}, 'group', this.value)" /></td>
+                <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${getActPray(m) ? `<span class="print-actpray"> (${getActPray(m)})</span>` : ''}</td>
+                <td class="col-cnt"><input type="number" min="0" style="width:52px;font-weight:800;color:#1a4d8f;" value="${m.count !== undefined ? m.count : 0}" onchange="updateNewMemberField(${idx}, 'count', Number(this.value))" /></td>
+                <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteNewMemberRow(${idx})">×</button></td>
+              </tr>
+            `).join("");
+
+        return `
+          <div class="district-block">
+            <div class="district-subtitle">
+              <span>${dist}지구</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="count-badge">${rows.length}명</span>
+                <button class="btn btn-add" style="padding:4px 10px;font-size:0.75rem;" onclick="addNewMemberRow('${dist}')">+ 회우 행 추가</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table style="min-width: 100%;">
+                <thead>
+                  <tr>
+                    <th class="drag-col" style="width:32px;">이동</th>
+                    <th class="col-no" style="width:48px;">연번</th>
+                    <th class="col-dept" style="width:94px;">부서</th>
+                    <th class="col-group" style="width:80px;">반</th>
+                    <th class="col-name" style="width:100px;">이름<span class="print-actpray"> (활동자 / 기원자)</span></th>
+                    <th class="col-cnt" style="width:70px;">참석</th>
+                    <th class="del-col col-del" style="width:44px;">삭제</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-newMembers-${dist}">${bodyHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      DISTRICTS.forEach(dist => {
+        const tbody = document.getElementById(`tbody-newMembers-${dist}`);
+        if (tbody) attachDragEvents(tbody, "newMembers", dist);
+      });
+    }
+
+    function updateNewMemberField(idx, field, value) {
+      state.newMembers[idx][field] = value;
+      renderNewMembers();
+      updateSyncStatus();
+    }
+
+    function addNewMemberRow(dist) {
+      const targetDist = dist || DISTRICTS[0] || "";
+      state.newMembers.push({
+        district: targetDist,
+        dept: "여성부",
+        group: "",
+        name: "신규회원",
+        count: 0,
+        actPray: "",
+        connection: ""
+      });
+      renderNewMembers();
+      updateSyncStatus();
+      showToast(`${targetDist}지구에 회우 행이 추가되었습니다.`);
+    }
+
+    function deleteNewMemberRow(idx) {
+      if (confirm(`'${state.newMembers[idx].name}' 항목을 삭제하시겠습니까?`)) {
+        state.newMembers.splice(idx, 1);
+        renderNewMembers();
+        updateSyncStatus();
+      }
+    }
+
+    function renderAll() {
+      const dashEl = document.getElementById("dashboard");
+      const regEl = document.getElementById("section-regular");
+      const nmEl = document.getElementById("section-newMembers");
+
+      if (currentDistrict === "신입회원") {
+        dashEl.style.display = "none";
+        regEl.style.display = "none";
+        nmEl.style.display = "block";
+        renderNewMembers();
+      } else {
+        dashEl.style.display = "grid";
+        regEl.style.display = "block";
+        nmEl.style.display = "none";
+        renderDashboard();
+        renderDistrictTables("fourBu");
+        renderDistrictTables("youth");
+      }
+      updateSyncStatus();
+    }
+
+    document.querySelectorAll("#deptFilterBar .dept-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#deptFilterBar .dept-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentDept = btn.dataset.dept;
+        if (currentDistrict === "신입회원") {
+          renderNewMembers();
+        } else {
+          renderDistrictTables("fourBu");
+          renderDistrictTables("youth");
+        }
+      });
+    });
+
+    function escapeHtml(v) {
+      return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderTabs() {
+      DISTRICTS = (state.config && Array.isArray(state.config.districts)) ? state.config.districts.filter(Boolean) : [];
+      if (currentDistrict !== "전체" && currentDistrict !== "신입회원" && !DISTRICTS.includes(currentDistrict)) currentDistrict = "전체";
+      const tabs = ["전체", ...DISTRICTS, "신입회원"];
+      const el = document.getElementById("districtTabs");
+      el.innerHTML = tabs.map(d =>
+        `<button class="tab-btn${d === currentDistrict ? " active" : ""}" data-district="${escapeHtml(d)}">${escapeHtml(d === "신입회원" ? "회우" : d)}</button>`
+      ).join("");
+      el.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          el.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentDistrict = btn.dataset.district;
+          renderAll();
+        });
+      });
+    }
+
+    function openConfig() {
+      const c = state.config || {};
+      document.getElementById("cDistricts").value = (c.districts || []).join(", ");
+      document.getElementById("cTarget4").value = c.target4 ?? "";
+      document.getElementById("cTargetY").value = c.targetY ?? "";
+      document.getElementById("configModal").classList.add("show");
+    }
+
+    function closeConfig() { document.getElementById("configModal").classList.remove("show"); }
+
+    function applyConfig() {
+      const oldD = (state.config.districts || []).slice();
+      const newD = [...new Set(document.getElementById("cDistricts").value.split(",").map(v => v.trim()).filter(Boolean))];
+      // 같은 위치의 지구 이름이 바뀌었으면 회원의 지구도 따라 바꿈
+      const renames = {};
+      oldD.forEach((d, i) => { if (newD[i] && newD[i] !== d && !newD.includes(d)) renames[d] = newD[i]; });
+      ["fourBu", "youth", "newMembers"].forEach(k => state[k].forEach(m => { if (renames[m.district]) m.district = renames[m.district]; }));
+      const num = id => { const v = document.getElementById(id).value.trim(); return v === "" ? null : Math.max(0, parseInt(v, 10) || 0); };
+      state.config = { ...state.config, districts: newD, target4: num("cTarget4"), targetY: num("cTargetY") };
+      closeConfig();
+      renderTabs();
+      renderAll();
+      showToast("설정을 적용했습니다. 저장을 눌러 반영하세요.");
+    }
+
+    function runSearch() {
+      searchType = document.getElementById("searchType").value;
+      searchQuery = document.getElementById("searchInput").value;
+      if (currentDistrict === "신입회원") {
+        renderNewMembers();
+      } else {
+        renderDistrictTables("fourBu");
+        renderDistrictTables("youth");
+      }
+    }
+
+    document.getElementById("searchType").addEventListener("change", () => {
+      runSearch();
+    });
+
+    document.getElementById("searchInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+
+    document.addEventListener("mouseup", () => { allowDrag = false; });
+
+    if (window.__BACKUP_DATA__) {
+      // HTML 백업 파일로 연 경우: 내장 데이터로 표시 (저장하면 서버 명단을 이 내용으로 덮어씀)
+      state = normalizeData(window.__BACKUP_DATA__);
+      if (window.__BACKUP_BRANCH__) setBranch(window.__BACKUP_BRANCH__.branch, window.__BACKUP_BRANCH__.name);
+      renderTabs();
+      savedJson = "";
+      remoteVersion = -1; // 저장 시 충돌 확인 창이 뜨도록
+      renderAll();
+      setSync("dirty", "HTML 백업 파일의 데이터를 표시 중입니다. <b>저장</b>하면 서버의 명단을 이 내용으로 바꿉니다. (최신 명단은 <b>되돌리기</b>)");
+    } else {
+      updateLoginButton();
+      if (!BRANCH_PARAM) {
+        location.replace("index.html");
+      } else {
+        loadRemote();
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 # 이도지부 창가청년지부 도전 명단
 
-- `index.html`: 명단 화면 (단일 HTML)
+- `index.html`: 동제주권 조직도와 지부별 달성현황 (지부를 누르면 해당 지부 명단으로 이동)
+- `sub.html`: 지부별 도전 명단. `sub.html?branch=ido` 처럼 URL 파라미터로 지부를 고릅니다.
+  지부 코드 대신 이름도 됩니다: `sub.html?branch=이도지부`
 - `supabase/schema.sql`: 데이터베이스 구조 (참고용)
 
 ## 데이터 저장 방식
@@ -9,10 +11,14 @@
 
 | 동작 | REST API | 권한 |
 |---|---|---|
-| 읽기 | `GET /rest/v1/roster?id=eq.1` | 누구나 |
+| 지부별 달성 요약 (index) | `GET /rest/v1/roster_summary` | 누구나 |
+| 지부 명단 읽기 (sub) | `GET /rest/v1/rosters?branch=eq.ido` | 누구나 |
 | 로그인 확인 | `POST /rest/v1/rpc/check_login` | 누구나 |
 | 저장 | `POST /rest/v1/rpc/save_roster` | 아이디/비밀번호가 맞을 때만 |
 
+- 지부 코드: 제남지역 `ara` 아라 · `ido` 이도 · `seogwangyang` 서광양 / 중앙지역 `ildo` 일도 · `jungang` 중앙 · `donggwangyang` 동광양 / 제동지역 `samhwa` 삼화 · `jocheon` 조천 · `gujwa` 구좌
+- 각 지부의 지구 목록과 목표 인원은 `sub.html`의 **⚙ 지부 설정**에서 정하고 **저장**합니다.
+- 로그인 계정 하나(ksgi)로 모든 지부를 저장할 수 있습니다.
 - 명단은 누구나 볼 수 있고, **저장**하려면 화면의 **로그인** 버튼으로 로그인해야 합니다.
 - 아이디/비밀번호는 서버에 암호화된 해시로만 저장되어 있고, 이 저장소의 코드에는 들어 있지 않습니다.
 - 저장할 때마다 직전 명단이 서버의 `private.roster_history`에 백업됩니다.
@@ -32,10 +38,10 @@ on conflict (username) do update set pw_hash = excluded.pw_hash;
 
 ```sql
 -- 백업 목록 보기
-select id, version, saved_at, saved_by from private.roster_history order by id desc;
+select id, branch, version, saved_at, saved_by from private.roster_history order by id desc;
 -- 원하는 백업(id)으로 되돌리기
-update public.roster set data = (select data from private.roster_history where id = 백업id),
-  version = version + 1, updated_at = now(), updated_by = 'restore' where id = 1;
+update public.rosters r set data = h.data, version = r.version + 1, updated_at = now(), updated_by = 'restore'
+  from private.roster_history h where h.id = 백업id and r.branch = h.branch;
 ```
 
 ## 화면 열기 (GitHub Pages)
@@ -48,4 +54,5 @@ update public.roster set data = (select data from private.roster_history where i
 - **저장**: 현재 내용을 서버에 저장 (변경 사항이 있으면 빨간색 `저장 *`)
 - **HTML 백업**: 현재 데이터가 내장된 HTML 파일을 내려받기 (인터넷 없이도 열림)
 - **되돌리기**: 저장하지 않은 수정 내용을 버리고 서버의 최신 명단을 다시 불러오기
+- **⚙ 지부 설정**: 지구 목록, 4부/청년부 목표 인원
 - **로그인 / 로그아웃**: 저장 권한 로그인
