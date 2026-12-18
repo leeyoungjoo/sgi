@@ -4,6 +4,7 @@
 - `sub.html`: 지부별 도전 명단. `sub.html?branch=ido` 처럼 URL 파라미터로 지부를 고릅니다.
   지부 코드 대신 이름도 됩니다: `sub.html?branch=이도지부`
 - `supabase/schema.sql`: 데이터베이스 구조 (참고용)
+- `lib/html2pdf.bundle.min.js`: 휴대폰에서 PDF 저장용 라이브러리 ([html2pdf.js](https://github.com/eKoopmans/html2pdf.js) 0.10.2, MIT)
 
 ## 데이터 저장 방식
 
@@ -51,6 +52,8 @@ update public.rosters r set data = h.data, version = r.version + 1, updated_at =
 잠시 후 `https://leeyoungjoo.github.io/sgi/` 에서 열 수 있습니다.
 
 ## 버튼
+
+- **인쇄하기**: PC에서는 브라우저 인쇄 창, 휴대폰·태블릿에서는 지금 보고 있는 화면(지구·부서 탭, 검색 결과)을 A4 PDF 파일로 바로 내려받기
 
 - **저장**: 현재 내용을 서버에 저장 (변경 사항이 있으면 빨간색 `저장 *`)
 - **회원 상세 팝업의 저장**: 팝업에서 고친 내용을 바로 서버에 저장 (로그인 전이면 로그인 창이 뜨고, 로그인하면 이어서 저장)

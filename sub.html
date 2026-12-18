@@ -300,7 +300,6 @@
       .pct-bar,
       .bar-bg,
       .btn-reset,
-      .btn-print,
       .btn-add,
       .del-col,
       .col-pct {
@@ -944,8 +943,120 @@
     let allowDrag = false;
 
 
+    /* 인쇄하기: PC는 브라우저 인쇄, 휴대폰·태블릿(터치)은 PDF 파일을 바로 내려받기 */
+    const IS_TOUCH = window.matchMedia("(pointer: coarse)").matches;
+    const PDF_MODE = new URLSearchParams(location.search).get("pdf") === "1";
+    const PDF_PAGE_WIDTH = 794; // A4 세로 폭(px, 96dpi). PC 인쇄와 같은 레이아웃이 되도록 이 폭으로 그림
+    let pdfBusy = false;
+
     function printPage() {
-      window.print();
+      if (IS_TOUCH) downloadPdf(); else window.print();
+    }
+
+    function pdfFileName() {
+      const t = new Date();
+      const d = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}`;
+      const view = currentDistrict === "전체" ? "" : `_${currentDistrict === "신입회원" ? "회우" : currentDistrict}`;
+      return `${BRANCH_NAME || "지부"}_도전명단${view}_${d}.pdf`;
+    }
+
+    // 화면 폭이 좁은 휴대폰에서도 PC 인쇄 모양으로 만들기 위해, A4 폭의 숨은 iframe 에서 같은 페이지를 그려 PDF 로 변환
+    async function downloadPdf() {
+      if (pdfBusy) return;
+      pdfBusy = true;
+      const btns = document.querySelectorAll(".btn-print");
+      btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = "PDF 만드는 중..."; });
+      const frame = document.createElement("iframe");
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${PDF_PAGE_WIDTH}px;height:1123px;border:0;`;
+      const url = new URL(location.href);
+      url.searchParams.set("pdf", "1");
+      frame.src = url.toString();
+      try {
+        await new Promise((resolve, reject) => {
+          frame.onload = resolve;
+          frame.onerror = () => reject(new Error("페이지를 준비하지 못했습니다."));
+          document.body.appendChild(frame);
+        });
+        const frameBlob = await frame.contentWindow.renderPdf({
+          state: JSON.parse(JSON.stringify(state)),
+          district: currentDistrict, dept: currentDept,
+          searchType, searchQuery,
+          branch: BRANCH, name: BRANCH_NAME
+        });
+        // iframe 이 사라져도 파일이 유지되도록 본 화면 쪽 Blob 으로 복사
+        const blob = new Blob([await frameBlob.arrayBuffer()], { type: "application/pdf" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = pdfFileName();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        showToast("PDF 파일을 저장했습니다.");
+      } catch (err) {
+        alert(`PDF를 만들지 못했습니다: ${err.message || err}`);
+      } finally {
+        frame.remove();
+        btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.label || "인쇄하기"; });
+        pdfBusy = false;
+      }
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const el = document.createElement("script");
+        el.src = src;
+        el.onload = resolve;
+        el.onerror = () => reject(new Error("PDF 라이브러리를 불러오지 못했습니다."));
+        document.head.appendChild(el);
+      });
+    }
+
+    // @media print 규칙을 항상 적용되는 규칙으로 복사 (PDF 가 인쇄물과 같은 모양이 되도록)
+    function applyPrintStyles() {
+      const css = [];
+      for (const sheet of document.styleSheets) {
+        let rules;
+        try { rules = sheet.cssRules; } catch (e) { continue; }
+        for (const r of rules) {
+          if (r.type === CSSRule.MEDIA_RULE && /\bprint\b/.test(r.media.mediaText)) {
+            for (const inner of r.cssRules) css.push(inner.cssText);
+          }
+        }
+      }
+      const style = document.createElement("style");
+      style.textContent = css.join("\n") + `
+        body { background: #fff !important; padding: 0 !important; }
+        .container { padding: 0 !important; }`;
+      document.head.appendChild(style);
+    }
+
+    // iframe(pdf=1) 쪽에서 호출됨: 부모 화면의 데이터와 보기 상태를 받아 PDF Blob 을 돌려줌
+    async function renderPdf(opts) {
+      if (typeof html2pdf === "undefined") await loadScript("lib/html2pdf.bundle.min.js");
+      setBranch(opts.branch, opts.name);
+      state = normalizeData(opts.state);
+      currentDistrict = opts.district;
+      currentDept = opts.dept;
+      searchType = opts.searchType;
+      searchQuery = opts.searchQuery;
+      applyPrintStyles();
+      renderTabs();
+      renderAll();
+      await new Promise(r => setTimeout(r, 50));
+
+      const el = document.body;
+      const w = el.scrollWidth, h = el.scrollHeight;
+      // 휴대폰 캔버스 크기 제한(약 1,600만 픽셀)을 넘지 않게 배율 조절
+      const scale = Math.max(1, Math.min(2, Math.sqrt(15e6 / (w * h))));
+      return html2pdf().set({
+        margin: [8, 6, 8, 6],
+        image: { type: "jpeg", quality: 0.92 },
+        html2canvas: { scale, useCORS: true, backgroundColor: "#ffffff", windowWidth: PDF_PAGE_WIDTH },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css"], avoid: ["tr", ".dash-card", ".district-subtitle", ".section-header"] }
+      }).from(el).outputPdf("blob");
     }
 
     async function resetData() {
@@ -1876,11 +1987,15 @@
 
     document.addEventListener("mouseup", () => { allowDrag = false; });
 
-    updateLoginButton();
-    if (!BRANCH_PARAM) {
-      location.replace("index.html");
+    if (PDF_MODE) {
+      // PDF 만들기용 숨은 iframe: 서버에서 읽지 않고 부모가 renderPdf() 로 데이터를 넘겨줌
     } else {
-      loadRemote();
+      updateLoginButton();
+      if (!BRANCH_PARAM) {
+        location.replace("index.html");
+      } else {
+        loadRemote();
+      }
     }
   </script>
 </body>
