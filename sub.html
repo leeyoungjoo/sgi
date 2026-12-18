@@ -111,16 +111,13 @@
     .btn-settings { background: #475569; color: #fff; }
     .btn-config { background: #0f766e; color: #fff; }
     .header { position: relative; }
-    .back-link {
-      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
-      color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600;
-      background: rgba(255,255,255,.15); padding: 6px 10px; border-radius: 6px;
-    }
-    .back-link:hover { background: rgba(255,255,255,.28); }
+    /* 부서 탭 아래 버튼 줄: 가로 폭을 꽉 채움 */
+    .action-bar { display: flex; gap: 6px; margin-bottom: 12px; }
+    .action-bar .btn { flex: 1 1 0; min-width: 0; padding: 10px 8px; font-size: 0.95rem; white-space: nowrap; }
     @media (max-width: 768px) {
-      .back-link { position: static; transform: none; display: inline-block; margin-bottom: 6px; }
+      .action-bar .btn-config { display: none !important; }
     }
-    @media print { .back-link { display: none !important; } }
+    @media print { .action-bar { display: none !important; } }
     .empty-note { padding: 18px; text-align: center; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; margin: 8px 0 16px; }
     .sync-bar {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -757,7 +754,6 @@
 </head>
 <body>
   <div class="header">
-    <a class="back-link" href="index.html">← 전체 현황</a>
     <h1 id="pageTitle">창가청년지부 도전 명단</h1>
   </div>
 
@@ -786,11 +782,6 @@
           <input type="text" class="search-input" id="searchInput" placeholder="검색어 입력...">
           <button class="btn btn-search" onclick="runSearch()">검색</button>
         </div>
-        <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
-        <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
-        <button class="btn btn-reset" onclick="resetData()">되돌리기</button>
-        <button class="btn btn-config" onclick="openConfig()" title="지구 목록과 목표 인원 설정">⚙ 지부 설정</button>
-        <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
       </div>
     </div>
 
@@ -802,6 +793,15 @@
       <button class="dept-btn d-yeoseong" data-dept="여성부">여성부</button>
       <button class="dept-btn d-namja" data-dept="남자부">남자부</button>
       <button class="dept-btn d-yeoja" data-dept="여자부">여자부</button>
+    </div>
+
+    <!-- 버튼 줄 -->
+    <div class="action-bar" id="actionBar">
+      <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
+      <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
+      <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
+      <button class="btn btn-reset" onclick="resetData()">되돌리기</button>
+      <button class="btn btn-config" onclick="openConfig()" title="지구 목록과 목표 인원 설정">⚙ 지부 설정</button>
     </div>
 
     <!-- 4부/청년부 섹션 -->
