@@ -5,120 +5,144 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>동제주권 창가청년지부 달성현황</title>
   <style>
+    /* sub.html 과 같은 디자인 토큰 */
     :root {
-      --node: #175e86;
-      --node-dark: #0f3f5c;
-      --node-border: #0b2a3d;
-      --line: #175e86;
+      --primary: #1a4d8f;
+      --primary-light: #e8f0fa;
+      --accent: #f59e0b;
+      --green: #10b981;
       --bg: #f4f7fb;
+      --card: #ffffff;
       --text: #1f2937;
-      --muted: #64748b;
-      --ok: #10b981;
-      --mid: #f59e0b;
-      --low: #ef4444;
+      --muted: #6b7280;
+      --border: #d1d5db;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 50px;
     }
-    header { text-align: center; padding: 40px 16px 8px; }
-    header h1 { margin: 0; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; }
-    header h1 b { font-weight: 800; }
-    .total {
-      display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; max-width: 100%;
-      margin-top: 14px; padding: 8px 16px; border-radius: 999px;
-      background: #fff; border: 1px solid #e2e8f0; font-size: 0.95rem; color: var(--muted);
+    .header {
+      background: linear-gradient(135deg, #1a4d8f 0%, #2563eb 100%);
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(26,77,143,0.2);
     }
-    .total strong { color: var(--text); font-size: 1.1rem; }
-    .status { text-align: center; color: var(--muted); font-size: 0.85rem; min-height: 1.4em; margin: 10px 0 0; }
-    .status.err { color: var(--low); }
+    .header h1 { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .header p { font-size: 0.92rem; opacity: 0.9; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
 
-    .chart {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
-      max-width: 1560px; margin: 0 auto; padding: 40px 20px 56px;
+    .sync-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; color: #475569; background: #f1f5f9;
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 12px; margin-bottom: 12px;
     }
+    .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex: none; }
+    .sync-dot.ok { background: #16a34a; }
+    .sync-dot.busy { background: #3b82f6; }
+    .sync-dot.err { background: #dc2626; }
+    .sync-bar .sync-msg { flex: 1; min-width: 0; }
+    .sync-bar a { color: var(--primary); }
 
-    /* 지역(상위) */
-    .region { display: flex; flex-direction: column; align-items: center; }
-    .region-node {
-      width: min(240px, 100%); padding: 16px 12px 14px;
-      background: var(--node); color: #fff; text-align: center;
-      border: 2px solid var(--node-border);
+    /* 대시보드 카드 (sub.html 과 동일) */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .region-node .name { font-size: 1.75rem; letter-spacing: 0.06em; }
-    .region-node .stat { margin-top: 6px; font-size: 0.85rem; opacity: 0.9; }
-    .region-node .bar { margin-top: 8px; height: 6px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; }
-    .region-node .bar > i { display: block; height: 100%; background: #fff; }
+    .dash-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid #e5e7eb;
+    }
+    .dash-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+    .dash-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .bar-bg { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; transition: width 0.3s ease; }
+    .bar-fill.orange { background: linear-gradient(90deg, #f59e0b, #f97316); }
+    .bar-fill.green { background: linear-gradient(90deg, #10b981, #059669); }
 
-    /* 연결선 */
-    .stem { width: 2px; height: 56px; background: var(--line); }
-    .branches { --gap: 14px; position: relative; display: flex; gap: var(--gap); padding-top: 30px; width: 100%; max-width: 500px; }
-    .branch-wrap { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
-    /* 세로 연결선 */
-    .branch-wrap::before {
-      content: ""; position: absolute; top: -30px; left: 50%; width: 2px; height: 30px;
-      background: var(--line); transform: translateX(-1px);
+    /* 지역 섹션 */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; }
+    .section-title { font-size: 1.08rem; font-weight: 800; color: var(--primary); }
+    .region-block { margin-bottom: 18px; }
+    .region-subtitle {
+      font-size: 0.98rem; font-weight: 800; color: #1e3a8a;
+      background: var(--primary-light); border-left: 4px solid var(--primary);
+      padding: 8px 12px; border-radius: 6px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 10px;
     }
-    /* 가로 연결선: 각 칸이 자기 몫을 그림 (첫 칸은 오른쪽 절반, 끝 칸은 왼쪽 절반) */
-    .branch-wrap::after {
-      content: ""; position: absolute; top: -30px; height: 2px; background: var(--line);
-      left: calc(var(--gap) / -2); right: calc(var(--gap) / -2);
-    }
-    .branch-wrap:first-child::after { left: 50%; }
-    .branch-wrap:last-child::after { right: 50%; }
-    .branch-wrap:only-child::after { display: none; }
+    .region-subtitle .count-badge { font-size: 0.88rem; font-weight: 700; color: #1e40af; white-space: nowrap; }
 
-    /* 지부(하위) */
-    .branch {
-      display: block; width: 100%; text-decoration: none; color: #fff;
-      background: var(--node); border: 2px solid var(--node-border);
-      padding: 10px 8px 10px; text-align: center;
-      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    /* 지부 카드 */
+    .branch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    a.branch-card {
+      display: block; text-decoration: none; color: inherit;
+      transition: border-color .15s, box-shadow .15s, transform .15s;
     }
-    .branch:hover, .branch:focus-visible { background: var(--node-dark); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15,63,92,.25); outline: none; }
-    .branch .name { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .branch .pct { font-size: 1.45rem; font-weight: 800; margin-top: 4px; line-height: 1.1; }
-    .branch .bar { margin: 6px 4px 6px; height: 5px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; }
-    .branch .bar > i { display: block; height: 100%; }
-    .branch .detail { font-size: 0.72rem; opacity: 0.85; line-height: 1.45; }
-    .branch.empty .pct { font-size: 0.85rem; font-weight: 400; opacity: 0.75; padding: 6px 0 4px; }
-
-    .legend { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 0 16px 32px; line-height: 1.6; }
-
-    @media (max-width: 1240px) {
-      .chart { grid-template-columns: 1fr; gap: 48px; max-width: 620px; }
+    a.branch-card:hover, a.branch-card:focus-visible {
+      border-color: var(--primary); box-shadow: 0 4px 14px rgba(26,77,143,0.15); transform: translateY(-1px); outline: none;
     }
-    @media (max-width: 560px) {
-      header h1 { font-size: 1.4rem; }
-      .region-node { width: 200px; }
-      .region-node .name { font-size: 1.4rem; }
-      .stem { height: 32px; }
-      .branches { --gap: 8px; padding-top: 22px; }
-      .branch-wrap::before { top: -22px; height: 22px; }
-      .branch-wrap::after { top: -22px; }
-      .branch { width: 100%; padding: 8px 4px; }
-      .branch .name { font-size: 0.92rem; }
-      .branch .pct { font-size: 1.15rem; }
-      .branch .detail { font-size: 0.66rem; }
+    .branch-card .dash-title .name { color: var(--text); font-size: 1rem; font-weight: 800; }
+    .branch-card .mini { display: grid; grid-template-columns: 64px 1fr 58px; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .branch-card .mini .bar-bg { height: 6px; }
+    .branch-card .mini .num { text-align: right; color: var(--text); }
+    .branch-card .more { margin-top: 10px; font-size: 0.8rem; font-weight: 700; color: var(--primary); text-align: right; }
+    .branch-card.empty .dash-val { font-size: 1rem; color: var(--muted); font-weight: 700; padding: 6px 0 4px; }
+
+    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+    @media (max-width: 768px) {
+      .dashboard { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
+      .dash-card { padding: 8px 6px !important; }
+      .dashboard .dash-title { flex-direction: column; align-items: center; font-size: 0.72rem !important; gap: 0; margin-bottom: 2px; }
+      .dashboard .dash-val { text-align: center; font-size: 1.1rem !important; margin-bottom: 4px; }
+      .dashboard .bar-bg { height: 6px; }
+      /* 지부 카드도 한 줄에 3개씩 간단히 */
+      .branch-grid { gap: 6px; }
+      .branch-card { padding: 10px 6px 8px !important; text-align: center; }
+      .branch-card .dash-title { flex-direction: column; align-items: center; gap: 2px; margin-bottom: 2px; }
+      .branch-card .dash-title .name { font-size: 0.88rem; white-space: nowrap; }
+      .branch-card .dash-title span:last-child { font-size: 0.7rem; }
+      .branch-card .dash-val { font-size: 1.1rem !important; margin-bottom: 4px; }
+      .branch-card.empty .dash-val { font-size: 0.75rem !important; padding: 4px 0 0; }
+      .branch-card .bar-bg { height: 6px; }
+      .branch-card .mini, .branch-card .more { display: none; }
+      .region-subtitle { font-size: 0.92rem; padding: 6px 10px; margin-bottom: 6px; }
+      .region-subtitle .count-badge { font-size: 0.8rem; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>동제주권 <b>창가청년지부 달성현황</b></h1>
-    <div class="total" id="total" hidden></div>
-    <p class="status" id="status">달성현황을 불러오는 중...</p>
-  </header>
+  <div class="header">
+    <h1>동제주권 창가청년지부 달성현황</h1>
+    <p>지부를 누르면 해당 지부의 도전 명단으로 이동합니다</p>
+  </div>
 
-  <main class="chart" id="chart"></main>
+  <div class="container">
+    <div class="sync-bar">
+      <span class="sync-dot busy" id="syncDot"></span>
+      <span class="sync-msg" id="syncMsg">달성현황을 불러오는 중...</span>
+    </div>
 
-  <p class="legend">
-    지부를 누르면 해당 지부의 도전 명단으로 이동합니다.<br>
-    달성 = 4부 정규좌담회 · 청년부 참석 10회 이상인 인원 / 목표 인원
-  </p>
+    <!-- 동제주권 전체 -->
+    <div class="dashboard" id="dashboard"></div>
+
+    <div class="section-header">
+      <div class="section-title">지역 · 지부별 달성현황</div>
+    </div>
+    <div id="regions"></div>
+
+    <div class="hint">※ 달성 = 4부 정규좌담회 · 청년부(창가청년스쿨 / 1:1근행회) 참석 10회 이상인 인원 ÷ 목표 인원. 목표 인원과 지구는 각 지부 화면의 <b>⚙ 지부 설정</b>에서 정합니다.</div>
+  </div>
 
   <script>
     const SB_URL = "https://thzyogofhlsyygvrphja.supabase.co";
@@ -129,78 +153,103 @@
       return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
     const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
-    const color = p => (p >= 100 ? "var(--ok)" : p >= 50 ? "var(--mid)" : "var(--low)");
+    const w = p => Math.min(100, p);
 
-    function stats(rows) {
+    function sum(rows) {
       return rows.reduce((a, r) => {
         a.done4 += r.completed4; a.doneY += r.completed_y;
         a.t4 += r.target4 || 0; a.tY += r.target_y || 0;
+        a.people += r.people4 + r.people_y;
         return a;
-      }, { done4: 0, doneY: 0, t4: 0, tY: 0 });
+      }, { done4: 0, doneY: 0, t4: 0, tY: 0, people: 0 });
     }
 
-    function branchHtml(r) {
+    function dashCard(title, done, target, color, cls) {
+      const p = pct(done, target);
+      return `
+        <div class="dash-card">
+          <div class="dash-title"><span>${title}</span><span>${target ? `${done} / ${target}명` : `${done}명`}</span></div>
+          <div class="dash-val"${color ? ` style="color:${color};"` : ""}>${target ? `${p}%` : "목표 미설정"}</div>
+          <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${w(p)}%"></div></div>
+        </div>`;
+    }
+
+    function mini(label, done, target, cls) {
+      const p = pct(done, target);
+      return `
+        <div class="mini">
+          <span>${label}</span>
+          <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${w(p)}%"></div></div>
+          <span class="num">${target ? `${done}/${target}` : `${done}명`}</span>
+        </div>`;
+    }
+
+    function branchCard(r) {
       const href = `sub.html?branch=${encodeURIComponent(r.branch)}`;
       const t = (r.target4 || 0) + (r.target_y || 0);
       const done = r.completed4 + r.completed_y;
-      if (!t) {
-        const body = r.people4 + r.people_y
-          ? `<div class="pct">달성 ${done}명</div><div class="detail">목표 미설정</div>`
-          : `<div class="pct">명단 준비 중</div>`;
-        return `<a class="branch empty" href="${href}"><div class="name">${esc(r.name)}</div>${body}</a>`;
+      const people = r.people4 + r.people_y;
+      if (!t && !people) {
+        return `
+          <a class="dash-card branch-card empty" href="${href}">
+            <div class="dash-title"><span class="name">${esc(r.name)}</span><span>&nbsp;</span></div>
+            <div class="dash-val">명단 준비 중</div>
+            <div class="more">명단 입력하기 →</div>
+          </a>`;
       }
       const p = pct(done, t);
       return `
-        <a class="branch" href="${href}" title="${esc(r.name)} 도전 명단 보기">
-          <div class="name">${esc(r.name)}</div>
-          <div class="pct">${p}%</div>
-          <div class="bar"><i style="width:${Math.min(100, p)}%;background:${color(p)}"></i></div>
-          <div class="detail">${done} / ${t}명<br>4부 ${r.completed4}/${r.target4 || 0} · 청년 ${r.completed_y}/${r.target_y || 0}</div>
+        <a class="dash-card branch-card" href="${href}" title="${esc(r.name)} 도전 명단 보기">
+          <div class="dash-title"><span class="name">${esc(r.name)}</span><span>${t ? `${done} / ${t}명` : `달성 ${done}명`}</span></div>
+          <div class="dash-val">${t ? `${p}%` : "목표 미설정"}</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${w(p)}%"></div></div>
+          ${mini("4부", r.completed4, r.target4, "orange")}
+          ${mini("청년부", r.completed_y, r.target_y, "green")}
+          <div class="more">명단 보기 →</div>
         </a>`;
     }
 
-    function regionHtml(region, rows) {
-      const s = stats(rows);
-      const t = s.t4 + s.tY, done = s.done4 + s.doneY, p = pct(done, t);
+    function regionBlock(region, rows) {
+      const s = sum(rows), t = s.t4 + s.tY, done = s.done4 + s.doneY;
       return `
-        <section class="region">
-          <div class="region-node">
-            <div class="name">${esc(region)}</div>
-            <div class="stat">${t ? `${done} / ${t}명 · ${p}%` : `달성 ${done}명`}</div>
-            ${t ? `<div class="bar"><i style="width:${Math.min(100, p)}%"></i></div>` : ""}
+        <div class="region-block">
+          <div class="region-subtitle">
+            <span>${esc(region)}</span>
+            <span class="count-badge">${t ? `${done} / ${t}명 · ${pct(done, t)}%` : `달성 ${done}명`}</span>
           </div>
-          <div class="stem"></div>
-          <div class="branches">
-            ${rows.map(r => `<div class="branch-wrap">${branchHtml(r)}</div>`).join("")}
-          </div>
-        </section>`;
+          <div class="branch-grid">${rows.map(branchCard).join("")}</div>
+        </div>`;
+    }
+
+    function setSync(kind, html) {
+      document.getElementById("syncDot").className = "sync-dot " + kind;
+      document.getElementById("syncMsg").innerHTML = html;
     }
 
     async function load() {
-      const status = document.getElementById("status");
+      setSync("busy", "달성현황을 불러오는 중...");
       try {
         const res = await fetch(`${SB_URL}/rest/v1/roster_summary?select=*&order=sort`, {
           headers: { apikey: SB_KEY }, cache: "no-store"
         });
         if (!res.ok) throw new Error(`서버 오류 (${res.status})`);
         const rows = await res.json();
-        const regions = [...new Set([...REGION_ORDER.filter(r => rows.some(x => x.region === r)), ...rows.map(r => r.region)])];
-        document.getElementById("chart").innerHTML =
-          regions.map(region => regionHtml(region, rows.filter(r => r.region === region))).join("");
 
-        const s = stats(rows), t = s.t4 + s.tY, done = s.done4 + s.doneY;
-        const total = document.getElementById("total");
-        total.innerHTML = t
-          ? `동제주권 전체 <strong>${pct(done, t)}%</strong> <span>${done} / ${t}명 (4부 ${s.done4}/${s.t4} · 청년 ${s.doneY}/${s.tY})</span>`
-          : `동제주권 전체 달성 <strong>${done}명</strong>`;
-        total.hidden = false;
+        const s = sum(rows);
+        document.getElementById("dashboard").innerHTML =
+          dashCard("창가청년지부", s.done4 + s.doneY, s.t4 + s.tY, "", "") +
+          dashCard("4부 정규좌담회", s.done4, s.t4, "#f97316", "orange") +
+          dashCard("청년부", s.doneY, s.tY, "#10b981", "green");
+
+        const regions = [...new Set([...REGION_ORDER.filter(r => rows.some(x => x.region === r)), ...rows.map(r => r.region)])];
+        document.getElementById("regions").innerHTML =
+          regions.map(region => regionBlock(region, rows.filter(r => r.region === region))).join("");
 
         const last = rows.map(r => r.updated_at).sort().pop();
-        status.className = "status";
-        status.textContent = last ? `마지막 업데이트 ${new Date(last).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
+        const when = last ? new Date(last).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+        setSync("ok", `동제주권 ${rows.length}개 지부 · 마지막 저장 ${when}`);
       } catch (err) {
-        status.className = "status err";
-        status.innerHTML = `달성현황을 불러오지 못했습니다: ${esc(err.message)} <a href="#" onclick="load();return false;">다시 시도</a>`;
+        setSync("err", `달성현황을 불러오지 못했습니다: ${esc(err.message)} <a href="#" onclick="load();return false;">다시 시도</a>`);
       }
     }
 
