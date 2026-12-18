@@ -99,7 +99,6 @@
     }
     .btn:hover { opacity: 0.88; }
     .btn-add { background: #10b981; color: #fff; }
-    .btn-html { background: #7c3aed; color: #fff; }
     .btn-reset { background: #ef4444; color: #fff; }
     .btn-gh-save { background: #16a34a; color: #fff; }
     .btn-gh-save.dirty { background: #dc2626; }
@@ -298,7 +297,6 @@
       .drag-col,
       .pct-bar,
       .bar-bg,
-      .btn-html,
       .btn-reset,
       .btn-print,
       .btn-add,
@@ -785,7 +783,6 @@
         </div>
         <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
         <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
-        <button class="btn btn-html" onclick="exportHTML()">HTML 백업</button>
         <button class="btn btn-reset" onclick="resetData()">되돌리기</button>
         <button class="btn btn-config" onclick="openConfig()" title="지구 목록과 목표 인원 설정">⚙ 지부 설정</button>
         <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
@@ -1197,25 +1194,6 @@
       if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
     });
 
-    function exportHTML() {
-      const docClone = document.documentElement.cloneNode(true);
-      // 백업 파일은 인터넷 없이도 열리도록 현재 데이터를 내장
-      const backup = docClone.ownerDocument.createElement("script");
-      backup.textContent = `window.__BACKUP_DATA__ = ${JSON.stringify(state).replace(/</g, "\\u003c")}; window.__BACKUP_BRANCH__ = ${JSON.stringify({ branch: BRANCH, name: BRANCH_NAME })};`;
-      docClone.querySelector("head").appendChild(backup);
-
-      const fullHtml = "<!DOCTYPE html>\n" + docClone.outerHTML;
-      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      const today = new Date();
-      const dateStr = `${today.getFullYear()}${String(today.getMonth()+1).padStart(2,"0")}${String(today.getDate()).padStart(2,"0")}`;
-      a.download = `${BRANCH_NAME || "지부"}_창가청년지부_도전명단_${dateStr}.html`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("현재 내용이 담긴 HTML 백업 파일을 내려받았습니다.");
-    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -1884,22 +1862,11 @@
 
     document.addEventListener("mouseup", () => { allowDrag = false; });
 
-    if (window.__BACKUP_DATA__) {
-      // HTML 백업 파일로 연 경우: 내장 데이터로 표시 (저장하면 서버 명단을 이 내용으로 덮어씀)
-      state = normalizeData(window.__BACKUP_DATA__);
-      if (window.__BACKUP_BRANCH__) setBranch(window.__BACKUP_BRANCH__.branch, window.__BACKUP_BRANCH__.name);
-      renderTabs();
-      savedJson = "";
-      remoteVersion = -1; // 저장 시 충돌 확인 창이 뜨도록
-      renderAll();
-      setSync("dirty", "HTML 백업 파일의 데이터를 표시 중입니다. <b>저장</b>하면 서버의 명단을 이 내용으로 바꿉니다. (최신 명단은 <b>되돌리기</b>)");
+    updateLoginButton();
+    if (!BRANCH_PARAM) {
+      location.replace("index.html");
     } else {
-      updateLoginButton();
-      if (!BRANCH_PARAM) {
-        location.replace("index.html");
-      } else {
-        loadRemote();
-      }
+      loadRemote();
     }
   </script>
 </body>

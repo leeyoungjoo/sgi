@@ -98,6 +98,7 @@
     .branch-card .more { margin-top: 10px; font-size: 0.8rem; font-weight: 700; color: var(--primary); text-align: right; }
     .branch-card.empty .dash-val { font-size: 1rem; color: var(--muted); font-weight: 700; padding: 6px 0 4px; }
 
+    .lbl-short { display: none; }
     .hint { font-size: 0.82rem; color: var(--muted); margin-top: 8px; line-height: 1.6; }
 
     @media (max-width: 768px) {
@@ -106,6 +107,8 @@
       .dashboard .dash-title { flex-direction: column; align-items: center; font-size: 0.72rem !important; gap: 0; margin-bottom: 2px; }
       .dashboard .dash-val { text-align: center; font-size: 1.1rem !important; margin-bottom: 4px; }
       .dashboard .bar-bg { height: 6px; }
+      .lbl-long { display: none; }
+      .lbl-short { display: inline; }
       /* 지부 카드도 한 줄에 3개씩 간단히 */
       .branch-grid { gap: 6px; }
       .branch-card { padding: 10px 6px 8px !important; text-align: center; }
@@ -141,7 +144,10 @@
     </div>
     <div id="regions"></div>
 
-    <div class="hint">※ 달성 = 4부 정규좌담회 · 청년부(창가청년스쿨 / 1:1근행회) 참석 10회 이상인 인원 ÷ 목표 인원. 목표 인원과 지구는 각 지부 화면의 <b>⚙ 지부 설정</b>에서 정합니다.</div>
+    <div class="hint">※ <b>지부</b> 달성률 = 참석 10회 이상인 인원 ÷ 목표 인원 (4부 정규좌담회 · 청년부)<br>
+      ※ <b>지역</b> 달성률 = 소속 지부 달성률의 평균 (지부별 최대 100%) → 모든 지부가 100%여야 지역 100%<br>
+      ※ <b>동제주권</b> 달성률 = 지역 달성률의 평균 → 모든 지역이 100%여야 100%<br>
+      ※ 목표 인원과 지구는 각 지부 화면의 <b>⚙ 지부 설정</b>에서 정합니다. 목표를 정하지 않은 지부는 0%로 계산합니다.</div>
   </div>
 
   <script>
@@ -155,21 +161,40 @@
     const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
     const w = p => Math.min(100, p);
 
-    function sum(rows) {
-      return rows.reduce((a, r) => {
-        a.done4 += r.completed4; a.doneY += r.completed_y;
-        a.t4 += r.target4 || 0; a.tY += r.target_y || 0;
-        a.people += r.people4 + r.people_y;
-        return a;
-      }, { done4: 0, doneY: 0, t4: 0, tY: 0, people: 0 });
+    /* 달성률 계산 규칙
+       - 지부: 달성 인원 ÷ 목표 인원 (100% 초과분은 상위 계산에 넣지 않음, 목표 미설정은 0%)
+       - 지역: 소속 지부 달성률의 평균 → 모든 지부가 100%여야 지역 100%
+       - 권:   지역 달성률의 평균       → 모든 지역이 100%여야 권 100%
+       표시할 때는 내림(floor)해서, 전부 달성하기 전에는 100%로 보이지 않게 함 */
+    const KINDS = ["all", "y4", "yY"];
+    const cap = (n, t) => (t ? Math.min(1, n / t) : 0);
+    const shown = r => Math.floor(r * 100 + 1e-9);
+
+    function branchRates(r) {
+      const t4 = r.target4 || 0, tY = r.target_y || 0;
+      return {
+        all: cap(r.completed4 + r.completed_y, t4 + tY),
+        y4: cap(r.completed4, t4),
+        yY: cap(r.completed_y, tY)
+      };
     }
 
-    function dashCard(title, done, target, color, cls) {
-      const p = pct(done, target);
+    function avgRates(list) {
+      const out = { all: 0, y4: 0, yY: 0, full: { all: 0, y4: 0, yY: 0 }, n: list.length };
+      if (!list.length) return out;
+      KINDS.forEach(k => {
+        out[k] = list.reduce((a, x) => a + x[k], 0) / list.length;
+        out.full[k] = list.filter(x => x[k] >= 1).length;
+      });
+      return out;
+    }
+
+    function dashCard(title, rate, full, n, color, cls) {
+      const p = shown(rate);
       return `
         <div class="dash-card">
-          <div class="dash-title"><span>${title}</span><span>${target ? `${done} / ${target}명` : `${done}명`}</span></div>
-          <div class="dash-val"${color ? ` style="color:${color};"` : ""}>${target ? `${p}%` : "목표 미설정"}</div>
+          <div class="dash-title"><span>${title}</span><span><span class="lbl-long">100% 달성 지역 ${full} / ${n}</span><span class="lbl-short">달성 ${full}/${n} 지역</span></span></div>
+          <div class="dash-val"${color ? ` style="color:${color};"` : ""}>${p}%</div>
           <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${w(p)}%"></div></div>
         </div>`;
     }
@@ -209,13 +234,12 @@
         </a>`;
     }
 
-    function regionBlock(region, rows) {
-      const s = sum(rows), t = s.t4 + s.tY, done = s.done4 + s.doneY;
+    function regionBlock(region, rows, rr) {
       return `
         <div class="region-block">
           <div class="region-subtitle">
             <span>${esc(region)}</span>
-            <span class="count-badge">${t ? `${done} / ${t}명 · ${pct(done, t)}%` : `달성 ${done}명`}</span>
+            <span class="count-badge">${shown(rr.all)}% · 100% 달성 지부 ${rr.full.all} / ${rr.n}</span>
           </div>
           <div class="branch-grid">${rows.map(branchCard).join("")}</div>
         </div>`;
@@ -235,15 +259,20 @@
         if (!res.ok) throw new Error(`서버 오류 (${res.status})`);
         const rows = await res.json();
 
-        const s = sum(rows);
-        document.getElementById("dashboard").innerHTML =
-          dashCard("창가청년지부", s.done4 + s.doneY, s.t4 + s.tY, "", "") +
-          dashCard("4부 정규좌담회", s.done4, s.t4, "#f97316", "orange") +
-          dashCard("청년부", s.doneY, s.tY, "#10b981", "green");
-
         const regions = [...new Set([...REGION_ORDER.filter(r => rows.some(x => x.region === r)), ...rows.map(r => r.region)])];
+        const regionData = regions.map(region => {
+          const list = rows.filter(r => r.region === region);
+          return { region, list, rates: avgRates(list.map(branchRates)) };
+        });
+        const g = avgRates(regionData.map(d => d.rates));
+
+        document.getElementById("dashboard").innerHTML =
+          dashCard("창가청년지부", g.all, g.full.all, g.n, "", "") +
+          dashCard("4부 정규좌담회", g.y4, g.full.y4, g.n, "#f97316", "orange") +
+          dashCard("청년부", g.yY, g.full.yY, g.n, "#10b981", "green");
+
         document.getElementById("regions").innerHTML =
-          regions.map(region => regionBlock(region, rows.filter(r => r.region === region))).join("");
+          regionData.map(d => regionBlock(d.region, d.list, d.rates)).join("");
 
         const last = rows.map(r => r.updated_at).sort().pop();
         const when = last ? new Date(last).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
