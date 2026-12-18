@@ -1,0 +1,33 @@
+{
+  "lang": "ko",
+  "dir": "ltr",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1a4d8f",
+  "id": "../sub.html?branch=jocheon",
+  "name": "조천지부 창가청년지부 도전 명단",
+  "short_name": "조천지부 명단",
+  "description": "조천지부 4부 정규좌담회 · 청년부 도전 명단과 달성률",
+  "start_url": "../sub.html?branch=jocheon",
+  "scope": "../",
+  "icons": [
+    {
+      "src": "../icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

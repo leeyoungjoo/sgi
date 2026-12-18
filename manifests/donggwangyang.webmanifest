@@ -1,0 +1,33 @@
+{
+  "lang": "ko",
+  "dir": "ltr",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1a4d8f",
+  "id": "../sub.html?branch=donggwangyang",
+  "name": "동광양지부 창가청년지부 도전 명단",
+  "short_name": "동광양지부 명단",
+  "description": "동광양지부 4부 정규좌담회 · 청년부 도전 명단과 달성률",
+  "start_url": "../sub.html?branch=donggwangyang",
+  "scope": "../",
+  "icons": [
+    {
+      "src": "../icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

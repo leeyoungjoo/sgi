@@ -1,0 +1,33 @@
+{
+  "lang": "ko",
+  "dir": "ltr",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1a4d8f",
+  "id": "./",
+  "name": "동제주권 창가청년지부 달성현황",
+  "short_name": "달성현황",
+  "description": "동제주권 9개 지부의 창가청년지부 도전 현황과 달성률",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
