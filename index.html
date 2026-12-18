@@ -745,10 +745,10 @@
   </div>
 
   <div class="container">
-    <!-- GitHub 동기화 상태 -->
+    <!-- 저장 상태 -->
     <div class="sync-bar" id="syncBar">
       <span class="sync-dot busy" id="syncDot"></span>
-      <span class="sync-msg" id="syncMsg">GitHub에서 데이터를 불러오는 중...</span>
+      <span class="sync-msg" id="syncMsg">명단을 불러오는 중...</span>
     </div>
 
     <!-- 달성 퍼센트 그래프 대시보드 -->
@@ -790,10 +790,10 @@
           <button class="btn btn-search" onclick="runSearch()">검색</button>
         </div>
         <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
-        <button class="btn btn-gh-save" id="btnSave" onclick="saveToGitHub()">저장</button>
+        <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
         <button class="btn btn-html" onclick="exportHTML()">HTML 백업</button>
         <button class="btn btn-reset" onclick="resetData()">되돌리기</button>
-        <button class="btn btn-settings" onclick="openSettings()" title="GitHub 연동 설정">⚙ 설정</button>
+        <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
       </div>
     </div>
 
@@ -4853,40 +4853,29 @@
     </div>
   </div>
 
-  <div class="modal-overlay" id="settingsModal" onclick="if(event.target===this) closeSettings()">
+  <div class="modal-overlay" id="loginModal" onclick="if(event.target===this) closeLogin()">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>GitHub 연동 설정</h3>
-        <button class="modal-close" onclick="closeSettings()" title="닫기">×</button>
+        <h3>로그인</h3>
+        <button class="modal-close" onclick="closeLogin()" title="닫기">×</button>
       </div>
       <div class="modal-body">
+        <p class="help">명단은 누구나 볼 수 있고, 수정한 내용을 <b>저장</b>하려면 로그인해야 합니다.</p>
         <div class="form-group">
-          <label for="sToken">GitHub 토큰 (저장할 때 필요)</label>
-          <input type="password" id="sToken" placeholder="github_pat_... 또는 ghp_..." autocomplete="off">
-        </div>
-        <p class="help">
-          읽기는 토큰 없이 됩니다. 저장하려면 <b>Fine-grained personal access token</b>을 만들어 입력하세요.<br>
-          GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens →
-          Repository access: <b>이 저장소만</b> 선택, Permissions → <b>Contents: Read and write</b>.<br>
-          토큰은 이 브라우저(localStorage)에만 보관되며 다른 곳으로 전송되지 않습니다(api.github.com 제외).
-        </p>
-        <div class="form-group">
-          <label for="sRepo">저장소 (owner/repo)</label>
-          <input type="text" id="sRepo" placeholder="leeyoungjoo/sgi">
+          <label for="lUser">아이디</label>
+          <input type="text" id="lUser" autocomplete="username" autocapitalize="off">
         </div>
         <div class="form-group">
-          <label for="sBranch">브랜치 (비우면 저장소 기본 브랜치)</label>
-          <input type="text" id="sBranch" placeholder="main">
+          <label for="lPw">비밀번호</label>
+          <input type="password" id="lPw" autocomplete="current-password">
         </div>
-        <div class="form-group">
-          <label for="sPath">데이터 파일 경로</label>
-          <input type="text" id="sPath" placeholder="data.json">
-        </div>
+        <label class="help" style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="lRemember" checked> 이 기기에서 로그인 유지
+        </label>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-cancel-modal" onclick="clearToken()">토큰 삭제</button>
-        <button class="btn btn-cancel-modal" onclick="closeSettings()">취소</button>
-        <button class="btn btn-save-modal" onclick="saveSettings()">적용</button>
+        <button class="btn btn-cancel-modal" onclick="closeLogin()">취소</button>
+        <button class="btn btn-save-modal" id="btnDoLogin" onclick="doLogin()">로그인</button>
       </div>
     </div>
   </div>
@@ -4916,10 +4905,10 @@
 
     async function resetData() {
       const msg = isDirty()
-        ? "저장하지 않은 수정 내용을 버리고 GitHub에 저장된 최신 명단을 다시 불러오시겠습니까?"
-        : "GitHub에 저장된 최신 명단을 다시 불러오시겠습니까?";
+        ? "저장하지 않은 수정 내용을 버리고 저장된 최신 명단을 다시 불러오시겠습니까?"
+        : "저장된 최신 명단을 다시 불러오시겠습니까?";
       if (!confirm(msg)) return;
-      if (await loadFromGitHub()) showToast("GitHub의 최신 데이터로 되돌렸습니다.");
+      if (await loadRemote()) showToast("최신 명단으로 되돌렸습니다.");
     }
 
     let lastIsMobile = window.innerWidth <= 768;
@@ -4931,108 +4920,53 @@
       }
     });
 
-    /* ================= GitHub REST API 연동 =================
-       데이터는 저장소의 data.json 에 저장됩니다.
-       - 읽기: GET  /repos/{owner}/{repo}/contents/{path}?ref={branch}
-       - 쓰기: PUT  /repos/{owner}/{repo}/contents/{path}  (sha 로 충돌 감지)
-    ========================================================== */
-    const GH_DEFAULTS = { repo: "leeyoungjoo/sgi", branch: "", path: "data.json" };
-    const GH_API = "https://api.github.com";
-    let gh = loadGhSettings();
-    let remoteSha = null;      // 마지막으로 읽거나 쓴 data.json 의 blob sha
-    let savedJson = null;      // 마지막으로 GitHub 와 일치했던 state 의 JSON
-    let resolvedBranch = null; // 실제로 사용 중인 브랜치
+    /* ================= Supabase REST API 연동 =================
+       - 읽기: GET  {SB_URL}/rest/v1/roster?id=eq.1   (누구나)
+       - 쓰기: POST {SB_URL}/rest/v1/rpc/save_roster  (아이디/비밀번호를 서버에서 확인)
+       아이디/비밀번호는 서버(DB)에 암호화된 해시로만 저장되어 있고, 이 파일에는 없습니다.
+       공개용 키(publishable key)는 브라우저에 노출되어도 되는 키입니다.
+    ============================================================ */
+    const SB_URL = "https://thzyogofhlsyygvrphja.supabase.co";
+    const SB_KEY = "sb_publishable_KgTzqu0nD5VGyaXZ3f5NXg_4OdNi39C";
+
+    let remoteVersion = null; // 마지막으로 읽거나 저장한 서버 버전
+    let savedJson = null;     // 마지막으로 서버와 일치했던 state 의 JSON
     let saving = false;
+    let auth = loadAuth();
 
-    function loadGhSettings() {
-      let s = {};
-      try { s = JSON.parse(localStorage.getItem("ghSettings") || "{}"); } catch (e) {}
-      // GitHub Pages(owner.github.io/repo/)에서 열면 저장소를 주소로부터 추정
-      const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-      const seg = location.pathname.split("/").filter(Boolean)[0];
-      const guessed = m && seg ? `${m[1]}/${seg}` : null;
-      return {
-        repo: s.repo || guessed || GH_DEFAULTS.repo,
-        branch: s.branch || GH_DEFAULTS.branch,
-        path: s.path || GH_DEFAULTS.path,
-        token: localStorage.getItem("ghToken") || ""
-      };
+    function loadAuth() {
+      try {
+        const a = JSON.parse(localStorage.getItem("rosterAuth") || sessionStorage.getItem("rosterAuth") || "null");
+        if (a && a.user && a.pw) return a;
+      } catch (e) {}
+      return null;
     }
 
-    function ghHeaders(withToken = true) {
-      const h = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-      if (withToken && gh.token) h["Authorization"] = `Bearer ${gh.token}`;
-      return h;
+    function sbHeaders(extra = {}) {
+      return { "apikey": SB_KEY, "Content-Type": "application/json", ...extra };
     }
 
-    function encodePath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
-
-    function b64EncodeUtf8(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-      return btoa(bin);
-    }
-
-    function b64DecodeUtf8(b64) {
-      const bin = atob(b64.replace(/\s/g, ""));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function ghFetch(url, opts = {}) {
-      let res = await fetch(url, { ...opts, headers: { ...ghHeaders(true), ...(opts.headers || {}) } });
-      // 토큰이 잘못된 경우, 읽기는 토큰 없이 한 번 더 시도
-      if (res.status === 401 && gh.token && (!opts.method || opts.method === "GET")) {
-        res = await fetch(url, { ...opts, headers: { ...ghHeaders(false), ...(opts.headers || {}) } });
-      }
-      return res;
-    }
-
-    async function ghError(res) {
-      let detail = "";
-      try { detail = (await res.json()).message || ""; } catch (e) {}
-      if (res.status === 401) return "토큰이 올바르지 않거나 만료되었습니다. ⚙ 설정에서 토큰을 다시 입력하세요.";
-      if (res.status === 403 && /rate limit/i.test(detail)) return "GitHub API 요청 한도를 초과했습니다. 잠시 후 다시 시도하거나 토큰을 설정하세요.";
-      if (res.status === 403) return "권한이 없습니다. 토큰에 이 저장소의 Contents: Read and write 권한이 있는지 확인하세요.";
-      if (res.status === 404) return "저장소/브랜치/파일을 찾을 수 없습니다. ⚙ 설정을 확인하세요." + (gh.token ? "" : " (비공개 저장소라면 토큰이 필요합니다)");
-      if (res.status === 409 || res.status === 422) return "다른 사람이 먼저 저장해서 충돌이 발생했습니다.";
-      return `GitHub 오류 (${res.status}) ${detail}`;
-    }
-
-    async function getBranch() {
-      if (gh.branch) return gh.branch;
-      if (resolvedBranch) return resolvedBranch;
-      const res = await ghFetch(`${GH_API}/repos/${gh.repo}`);
-      if (!res.ok) throw new Error(await ghError(res));
-      resolvedBranch = (await res.json()).default_branch;
-      return resolvedBranch;
-    }
-
-    function contentsUrl() { return `${GH_API}/repos/${gh.repo}/contents/${encodePath(gh.path)}`; }
-
-    async function fetchRemote() {
-      const branch = await getBranch();
-      const res = await ghFetch(`${contentsUrl()}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) { const e = new Error(await ghError(res)); e.status = res.status; throw e; }
-      const meta = await res.json();
-      let text;
-      if (meta.content && meta.encoding === "base64") {
-        text = b64DecodeUtf8(meta.content);
-      } else {
-        // 1MB 초과 파일은 content 가 비어 있으므로 raw 로 다시 요청
-        const raw = await ghFetch(`${contentsUrl()}?ref=${encodeURIComponent(branch)}`, { headers: { "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
-        if (!raw.ok) throw new Error(await ghError(raw));
-        text = await raw.text();
-      }
-      return { data: normalizeData(JSON.parse(text)), sha: meta.sha, branch };
+    async function sbError(res) {
+      let body = {};
+      try { body = await res.json(); } catch (e) {}
+      const msg = body.message || "";
+      if (msg.includes("invalid_login")) return { code: "login", text: "아이디 또는 비밀번호가 올바르지 않습니다." };
+      if (msg.includes("version_conflict")) return { code: "conflict", text: "다른 사람이 먼저 저장했습니다." };
+      return { code: "other", text: `서버 오류 (${res.status}) ${msg}` };
     }
 
     function normalizeData(d) {
       d = d && typeof d === "object" ? d : {};
       ["fourBu", "youth", "newMembers"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
       return d;
+    }
+
+    async function fetchRemote() {
+      const res = await fetch(`${SB_URL}/rest/v1/roster?id=eq.1&select=data,version,updated_at`, { headers: sbHeaders(), cache: "no-store" });
+      if (!res.ok) throw new Error((await sbError(res)).text);
+      const rows = await res.json();
+      if (!rows.length) throw new Error("명단 데이터가 없습니다.");
+      return { data: normalizeData(rows[0].data), version: rows[0].version, updatedAt: rows[0].updated_at };
     }
 
     function isDirty() { return savedJson !== null && JSON.stringify(state) !== savedJson; }
@@ -5042,161 +4976,169 @@
       document.getElementById("syncMsg").innerHTML = msg;
     }
 
-    function repoLink() {
-      const b = resolvedBranch || gh.branch;
-      const url = `https://github.com/${gh.repo}/blob/${encodeURIComponent(b || "HEAD")}/${encodePath(gh.path)}`;
-      return `<a href="${url}" target="_blank" rel="noopener">${gh.repo}/${gh.path}</a>`;
+    let lastUpdatedAt = null;
+    function updatedText() {
+      if (!lastUpdatedAt) return "";
+      const d = new Date(lastUpdatedAt);
+      return ` · 마지막 저장 ${d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function updateLoginButton() {
+      const b = document.getElementById("btnLogin");
+      b.textContent = auth ? "로그아웃" : "로그인";
+      b.title = auth ? `${auth.user} 로그인됨` : "저장하려면 로그인";
     }
 
     function updateSyncStatus() {
+      updateLoginButton();
       if (saving || savedJson === null) return;
       const btn = document.getElementById("btnSave");
       if (isDirty()) {
         btn.classList.add("dirty");
         btn.textContent = "저장 *";
-        setSync("dirty", `저장하지 않은 변경 사항이 있습니다. <b>저장</b>을 눌러 GitHub(${repoLink()})에 반영하세요.`);
+        setSync("dirty", "저장하지 않은 변경 사항이 있습니다. <b>저장</b>을 눌러야 다른 사람에게도 보입니다." + (auth ? "" : " (저장하려면 로그인 필요)"));
       } else {
         btn.classList.remove("dirty");
         btn.textContent = "저장";
-        setSync("ok", `GitHub(${repoLink()})와 동기화됨` + (gh.token ? "" : " · 저장하려면 ⚙ 설정에서 토큰을 입력하세요"));
+        setSync("ok", "최신 명단입니다" + updatedText() + (auth ? ` · ${auth.user} 로그인됨` : ""));
       }
     }
 
-    async function loadFromGitHub() {
-      setSync("busy", "GitHub에서 데이터를 불러오는 중...");
+    function applyRemote(r) {
+      state = r.data;
+      remoteVersion = r.version;
+      lastUpdatedAt = r.updatedAt;
+      savedJson = JSON.stringify(state);
+      renderAll();
+      updateSyncStatus();
+    }
+
+    async function loadRemote() {
+      setSync("busy", "명단을 불러오는 중...");
       try {
-        const r = await fetchRemote();
-        state = r.data;
-        remoteSha = r.sha;
-        savedJson = JSON.stringify(state);
-        renderAll();
-        updateSyncStatus();
+        applyRemote(await fetchRemote());
         return true;
       } catch (err) {
-        // API 실패 시 같은 위치(GitHub Pages)의 data.json 을 읽기 전용으로 시도
-        try {
-          const res = await fetch(`${gh.path}?t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) throw new Error();
-          state = normalizeData(await res.json());
-          remoteSha = null;
-          savedJson = JSON.stringify(state);
-          renderAll();
-          setSync("err", `GitHub API로 읽지 못해 정적 파일을 표시합니다. (${err.message})`);
-          return true;
-        } catch (e2) {
-          setSync("err", `데이터를 불러오지 못했습니다: ${err.message}`);
-          return false;
-        }
+        setSync("err", `명단을 불러오지 못했습니다: ${err.message} <a href="#" onclick="loadRemote();return false;">다시 시도</a>`);
+        return false;
       }
     }
 
-    async function putRemote(sha) {
-      const branch = await getBranch();
-      const body = {
-        message: `명단 데이터 수정 (${new Date().toLocaleString("ko-KR")})`,
-        content: b64EncodeUtf8(JSON.stringify(state, null, 1) + "\n"),
-        branch
-      };
-      if (sha) body.sha = sha;
-      return ghFetch(contentsUrl(), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    async function callSave(force) {
+      return fetch(`${SB_URL}/rest/v1/rpc/save_roster`, {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify({ p_user: auth.user, p_pw: auth.pw, p_data: state, p_version: remoteVersion, p_force: !!force })
+      });
     }
 
-    async function saveToGitHub() {
+    let pendingSaveAfterLogin = false;
+
+    async function saveRoster() {
       if (saving) return;
-      if (!gh.token) {
-        showToast("저장하려면 GitHub 토큰이 필요합니다.");
-        openSettings();
+      if (!auth) {
+        pendingSaveAfterLogin = true;
+        openLogin();
         return;
       }
-      if (savedJson !== null && !isDirty() && remoteSha) {
+      if (savedJson !== null && !isDirty()) {
         showToast("변경 사항이 없습니다.");
         return;
       }
       const btn = document.getElementById("btnSave");
       saving = true;
       btn.disabled = true;
-      setSync("busy", "GitHub에 저장하는 중...");
+      setSync("busy", "저장하는 중...");
       try {
-        let sha = remoteSha;
-        if (!sha) {
-          // 처음 저장하거나 정적 파일로 읽은 경우 현재 sha 를 조회 (파일이 없으면 새로 생성)
-          try { sha = (await fetchRemote()).sha; } catch (e) { if (e.status !== 404) throw e; sha = null; }
-        }
-        let res = await putRemote(sha);
-        if (res.status === 409 || res.status === 422) {
-          // 충돌: 그 사이 다른 곳에서 data.json 이 바뀜
-          const latest = await fetchRemote();
-          if (JSON.stringify(latest.data) === savedJson) {
-            res = await putRemote(latest.sha); // 내용은 같고 sha 만 다른 경우
-          } else {
-            saving = false; btn.disabled = false;
+        let res = await callSave(false);
+        if (!res.ok) {
+          const e = await sbError(res);
+          if (e.code === "conflict") {
+            saving = false;
             if (confirm("다른 사람이 먼저 명단을 수정해 저장했습니다.\n\n[확인] 내 수정 내용으로 덮어쓰기\n[취소] 내 수정을 버리고 최신 명단 불러오기")) {
-              saving = true; btn.disabled = true;
-              res = await putRemote(latest.sha);
+              saving = true;
+              res = await callSave(true);
+              if (!res.ok) throw await sbError(res);
             } else {
-              state = latest.data; remoteSha = latest.sha; savedJson = JSON.stringify(state);
-              renderAll(); updateSyncStatus();
+              await loadRemote();
               showToast("최신 명단을 불러왔습니다.");
               return;
             }
+          } else {
+            throw e;
           }
         }
-        if (!res.ok) throw new Error(await ghError(res));
-        const out = await res.json();
-        remoteSha = out.content.sha;
+        remoteVersion = await res.json();
+        lastUpdatedAt = new Date().toISOString();
         savedJson = JSON.stringify(state);
         saving = false;
         updateSyncStatus();
-        showToast("GitHub에 저장되었습니다.");
+        showToast("저장되었습니다.");
       } catch (err) {
         saving = false;
-        setSync("err", `저장 실패: ${err.message}`);
-        alert(`저장 실패: ${err.message}`);
+        const text = err.text || err.message || String(err);
+        if (err.code === "login") { logout(true); }
+        setSync("err", `저장 실패: ${text}`);
+        alert(`저장 실패: ${text}`);
       } finally {
         saving = false;
         btn.disabled = false;
       }
     }
 
-    function openSettings() {
-      document.getElementById("sToken").value = gh.token;
-      document.getElementById("sRepo").value = gh.repo;
-      document.getElementById("sBranch").value = gh.branch;
-      document.getElementById("sPath").value = gh.path;
-      document.getElementById("settingsModal").classList.add("show");
-    }
-
-    function closeSettings() { document.getElementById("settingsModal").classList.remove("show"); }
-
-    function clearToken() {
-      localStorage.removeItem("ghToken");
-      gh.token = "";
-      document.getElementById("sToken").value = "";
-      updateSyncStatus();
-      showToast("토큰을 삭제했습니다.");
-    }
-
-    async function saveSettings() {
-      const prev = `${gh.repo}|${gh.branch}|${gh.path}`;
-      const token = document.getElementById("sToken").value.trim();
-      const repo = document.getElementById("sRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, "") || GH_DEFAULTS.repo;
-      const branch = document.getElementById("sBranch").value.trim();
-      const path = document.getElementById("sPath").value.trim().replace(/^\/+/, "") || GH_DEFAULTS.path;
-      if (token) localStorage.setItem("ghToken", token); else localStorage.removeItem("ghToken");
-      localStorage.setItem("ghSettings", JSON.stringify({ repo, branch, path }));
-      gh = { repo, branch, path, token };
-      closeSettings();
-      if (prev !== `${repo}|${branch}|${path}`) {
-        resolvedBranch = null;
-        if (isDirty() && !confirm("저장소 설정이 바뀌었습니다. 저장하지 않은 수정 내용을 버리고 새 위치에서 불러올까요?")) {
-          remoteSha = null; updateSyncStatus(); return;
-        }
-        await loadFromGitHub();
-      } else {
-        updateSyncStatus();
+    function openLogin() {
+      if (auth) {
+        if (confirm(`${auth.user} 계정에서 로그아웃하시겠습니까?`)) logout();
+        return;
       }
-      showToast("설정이 적용되었습니다.");
+      document.getElementById("lUser").value = "";
+      document.getElementById("lPw").value = "";
+      document.getElementById("loginModal").classList.add("show");
+      setTimeout(() => document.getElementById("lUser").focus(), 50);
     }
+
+    function closeLogin() {
+      document.getElementById("loginModal").classList.remove("show");
+      pendingSaveAfterLogin = false;
+    }
+
+    async function doLogin() {
+      const user = document.getElementById("lUser").value.trim();
+      const pw = document.getElementById("lPw").value;
+      if (!user || !pw) { showToast("아이디와 비밀번호를 입력하세요."); return; }
+      const btn = document.getElementById("btnDoLogin");
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_user: user, p_pw: pw })
+        });
+        if (!res.ok) throw new Error((await sbError(res)).text);
+        if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
+        auth = { user, pw };
+        const store = document.getElementById("lRemember").checked ? localStorage : sessionStorage;
+        store.setItem("rosterAuth", JSON.stringify(auth));
+        const thenSave = pendingSaveAfterLogin;
+        closeLogin();
+        updateSyncStatus();
+        showToast("로그인되었습니다.");
+        if (thenSave) saveRoster();
+      } catch (err) {
+        alert(`로그인 실패: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function logout(silent) {
+      auth = null;
+      localStorage.removeItem("rosterAuth");
+      sessionStorage.removeItem("rosterAuth");
+      updateSyncStatus();
+      if (!silent) showToast("로그아웃되었습니다.");
+    }
+
+    document.getElementById("lPw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+    document.getElementById("lUser").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("lPw").focus(); });
 
     window.addEventListener("beforeunload", e => {
       if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
@@ -5204,7 +5146,7 @@
 
     function exportHTML() {
       const docClone = document.documentElement.cloneNode(true);
-      // 백업 파일은 GitHub 없이도 열리도록 현재 데이터를 내장
+      // 백업 파일은 인터넷 없이도 열리도록 현재 데이터를 내장
       const backup = docClone.ownerDocument.createElement("script");
       backup.textContent = `window.__BACKUP_DATA__ = ${JSON.stringify(state).replace(/</g, "\\u003c")};`;
       docClone.querySelector("head").appendChild(backup);
@@ -5836,13 +5778,15 @@
     document.addEventListener("mouseup", () => { allowDrag = false; });
 
     if (window.__BACKUP_DATA__) {
-      // HTML 백업 파일로 연 경우: 내장 데이터로 표시 (저장 시 GitHub 에 반영)
+      // HTML 백업 파일로 연 경우: 내장 데이터로 표시 (저장하면 서버 명단을 이 내용으로 덮어씀)
       state = normalizeData(window.__BACKUP_DATA__);
       savedJson = "";
+      remoteVersion = -1; // 저장 시 충돌 확인 창이 뜨도록
       renderAll();
-      setSync("dirty", "HTML 백업 파일의 데이터를 표시 중입니다. <b>저장</b>하면 GitHub의 데이터를 이 내용으로 바꿉니다. (GitHub 최신 데이터는 <b>되돌리기</b>)");
+      setSync("dirty", "HTML 백업 파일의 데이터를 표시 중입니다. <b>저장</b>하면 서버의 명단을 이 내용으로 바꿉니다. (최신 명단은 <b>되돌리기</b>)");
     } else {
-      loadFromGitHub();
+      updateLoginButton();
+      loadRemote();
     }
   </script>
 </body>
