@@ -117,6 +117,9 @@
     .action-bar .btn { padding: 10px 16px; font-size: 0.95rem; white-space: nowrap; }
     @media (max-width: 768px) {
       .action-bar .btn-config { display: none !important; }
+      /* 모바일: 보이는 버튼(로그인, 저장)이 가로 폭을 반씩 꽉 채움 */
+      .action-bar .btn-group { flex: 1 1 0; flex-wrap: nowrap; }
+      .action-bar .btn-group .btn { flex: 1 1 0; }
     }
     @media print { .action-bar { display: none !important; } }
     .empty-note { padding: 18px; text-align: center; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; margin: 8px 0 16px; }
