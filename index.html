@@ -95,6 +95,7 @@
     .branch-card .mini { display: grid; grid-template-columns: 64px 1fr 58px; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
     .branch-card .mini .bar-bg { height: 6px; }
     .branch-card .mini .num { text-align: right; color: var(--text); }
+    .branch-card .mini .unset { font-weight: 400; font-size: 0.75rem; }
     .branch-card .more { margin-top: 10px; font-size: 0.8rem; font-weight: 700; color: var(--primary); text-align: right; }
     .branch-card.empty .dash-val { font-size: 1rem; color: var(--muted); font-weight: 700; padding: 6px 0 4px; }
 
@@ -144,7 +145,7 @@
     </div>
     <div id="regions"></div>
 
-    <div class="hint">※ <b>지부</b> 달성률 = 참석 10회 이상인 인원 ÷ 목표 인원 (4부 정규좌담회 · 청년부)<br>
+    <div class="hint">※ <b>지부</b> 달성률 = 참석 10회 이상 인원 ÷ 목표 인원. 항목별로 목표까지만 인정하며, 청년부는 <b>남자부 10명 · 여자부 10명</b>을 각각 채워야 100%입니다.<br>
       ※ <b>지역</b> 달성률 = 소속 지부 달성률의 평균 (지부별 최대 100%) → 모든 지부가 100%여야 지역 100%<br>
       ※ <b>동제주권</b> 달성률 = 지역 달성률의 평균 → 모든 지역이 100%여야 100%<br>
       ※ 목표 인원과 지구는 각 지부 화면의 <b>⚙ 지부 설정</b>에서 정합니다. 목표를 정하지 않은 지부는 0%로 계산합니다.</div>
@@ -162,7 +163,9 @@
     const w = p => Math.min(100, p);
 
     /* 달성률 계산 규칙
-       - 지부: 달성 인원 ÷ 목표 인원 (100% 초과분은 상위 계산에 넣지 않음, 목표 미설정은 0%)
+       - 지부: 항목별로 목표까지만 인정 (초과분 미반영, 목표 미설정은 0%)
+           4부 = 달성 ÷ 목표 / 청년부 = 남자부·여자부가 각각 목표(기본 10명)를 채워야 100%
+           창가청년지부 = (4부 + 남자부 + 여자부 인정 인원) ÷ 전체 목표
        - 지역: 소속 지부 달성률의 평균 → 모든 지부가 100%여야 지역 100%
        - 권:   지역 달성률의 평균       → 모든 지역이 100%여야 권 100%
        표시할 때는 내림(floor)해서, 전부 달성하기 전에는 100%로 보이지 않게 함 */
@@ -170,13 +173,15 @@
     const cap = (n, t) => (t ? Math.min(1, n / t) : 0);
     const shown = r => Math.floor(r * 100 + 1e-9);
 
+    function branchNums(r) {
+      const t4 = r.target4 || 0, tM = r.target_ym || 0, tF = r.target_yf || 0;
+      const ok4 = Math.min(r.completed4, t4), okM = Math.min(r.completed_ym, tM), okF = Math.min(r.completed_yf, tF);
+      return { t4, tM, tF, ok4, okM, okF, tY: tM + tF, okY: okM + okF, tAll: t4 + tM + tF, okAll: ok4 + okM + okF };
+    }
+
     function branchRates(r) {
-      const t4 = r.target4 || 0, tY = r.target_y || 0;
-      return {
-        all: cap(r.completed4 + r.completed_y, t4 + tY),
-        y4: cap(r.completed4, t4),
-        yY: cap(r.completed_y, tY)
-      };
+      const n = branchNums(r);
+      return { all: cap(n.okAll, n.tAll), y4: cap(n.ok4, n.t4), yY: cap(n.okY, n.tY) };
     }
 
     function avgRates(list) {
@@ -200,7 +205,7 @@
     }
 
     function mini(label, done, target, cls) {
-      const p = pct(done, target);
+      const p = shown(cap(done, target));
       return `
         <div class="mini">
           <span>${label}</span>
@@ -211,10 +216,9 @@
 
     function branchCard(r) {
       const href = `sub.html?branch=${encodeURIComponent(r.branch)}`;
-      const t = (r.target4 || 0) + (r.target_y || 0);
-      const done = r.completed4 + r.completed_y;
+      const n = branchNums(r);
       const people = r.people4 + r.people_y;
-      if (!t && !people) {
+      if (!people) {
         return `
           <a class="dash-card branch-card empty" href="${href}">
             <div class="dash-title"><span class="name">${esc(r.name)}</span><span>&nbsp;</span></div>
@@ -222,14 +226,15 @@
             <div class="more">명단 입력하기 →</div>
           </a>`;
       }
-      const p = pct(done, t);
+      const p = shown(branchRates(r).all);
       return `
         <a class="dash-card branch-card" href="${href}" title="${esc(r.name)} 도전 명단 보기">
-          <div class="dash-title"><span class="name">${esc(r.name)}</span><span>${t ? `${done} / ${t}명` : `달성 ${done}명`}</span></div>
-          <div class="dash-val">${t ? `${p}%` : "목표 미설정"}</div>
+          <div class="dash-title"><span class="name">${esc(r.name)}</span><span>${n.tAll ? `${n.okAll} / ${n.tAll}명` : "목표 미설정"}</span></div>
+          <div class="dash-val">${p}%</div>
           <div class="bar-bg"><div class="bar-fill" style="width:${w(p)}%"></div></div>
-          ${mini("4부", r.completed4, r.target4, "orange")}
-          ${mini("청년부", r.completed_y, r.target_y, "green")}
+          ${n.t4 ? mini("4부", r.completed4, n.t4, "orange") : `<div class="mini"><span>4부</span><span class="unset">목표 미설정</span><span class="num">${r.completed4}명</span></div>`}
+          ${mini("청년 남", r.completed_ym, n.tM, "green")}
+          ${mini("청년 여", r.completed_yf, n.tF, "green")}
           <div class="more">명단 보기 →</div>
         </a>`;
     }

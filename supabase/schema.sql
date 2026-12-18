@@ -20,7 +20,7 @@ create table public.rosters (
   name text not null unique,         -- 지부 이름 (이도지부)
   region text not null,              -- 지역 (제남지역)
   sort int not null,                 -- 메인 화면 표시 순서
-  data jsonb not null default '{"config":{"districts":[],"target4":null,"targetY":null},"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
+  data jsonb not null default '{"config":{"districts":[],"target4":null,"targetYM":10,"targetYF":10},"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
   version int not null default 1,
   updated_at timestamptz not null default now(),
   updated_by text
@@ -94,22 +94,26 @@ begin
 end;
 $$;
 
--- 지부별 달성 요약 (메인 화면용): 참석 10회 이상이면 달성
-create or replace function public.roster_completed_count(members jsonb)
+-- 지부별 달성 요약 (메인 화면용): 참석 10회 이상이면 달성. 청년부는 남자부/여자부를 따로 셈.
+-- data.config 예: {"districts":["공설","산장","이도"],"target4":30,"targetYM":10,"targetYF":10}
+create or replace function public.roster_completed_count(members jsonb, p_dept text default null)
 returns int language sql immutable set search_path = '' as $$
   select count(*)::int
     from jsonb_array_elements(coalesce(members, '[]'::jsonb)) m
-   where (select count(*) from jsonb_array_elements_text(coalesce(m->'slots', '[]'::jsonb)) s where btrim(s) <> '') >= 10;
+   where (p_dept is null or m->>'dept' = p_dept)
+     and (select count(*) from jsonb_array_elements_text(coalesce(m->'slots', '[]'::jsonb)) s where btrim(s) <> '') >= 10;
 $$;
 
 create or replace view public.roster_summary with (security_invoker = true) as
 select branch, name, region, sort, updated_at,
-       public.roster_completed_count(data->'fourBu') as completed4,
-       public.roster_completed_count(data->'youth')  as completed_y,
+       public.roster_completed_count(data->'fourBu')          as completed4,
+       public.roster_completed_count(data->'youth', '남자부') as completed_ym,
+       public.roster_completed_count(data->'youth', '여자부') as completed_yf,
        jsonb_array_length(coalesce(data->'fourBu', '[]'::jsonb)) as people4,
        jsonb_array_length(coalesce(data->'youth', '[]'::jsonb))  as people_y,
-       nullif(data->'config'->>'target4', '')::int as target4,
-       nullif(data->'config'->>'targetY', '')::int as target_y
+       nullif(data->'config'->>'target4', '')::int  as target4,
+       nullif(data->'config'->>'targetYM', '')::int as target_ym,
+       nullif(data->'config'->>'targetYF', '')::int as target_yf
   from public.rosters;
 grant select on public.roster_summary to anon, authenticated;
 

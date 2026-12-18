@@ -56,6 +56,11 @@
     .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; transition: width 0.3s ease; }
     .bar-fill.orange { background: linear-gradient(90deg, #f59e0b, #f97316); }
     .bar-fill.green { background: linear-gradient(90deg, #10b981, #059669); }
+    .yrow { display: grid; grid-template-columns: 44px 1fr 38px; gap: 6px; align-items: center; font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
+    .yrow .bar-bg { height: 6px; }
+    .yrow b { text-align: right; color: #059669; }
+    @media (max-width: 768px) { .yrow { display: none; } }
+    @media print { .yrow { grid-template-columns: 36px 1fr 30px; font-size: 0.6rem; } }
 
     /* Controls */
     .toolbar {
@@ -900,8 +905,12 @@
           <input type="number" id="cTarget4" min="0" placeholder="예: 30">
         </div>
         <div class="form-group">
-          <label for="cTargetY">청년부 목표 인원</label>
-          <input type="number" id="cTargetY" min="0" placeholder="예: 10">
+          <label for="cTargetYM">청년부 남자부 목표 인원</label>
+          <input type="number" id="cTargetYM" min="0" placeholder="10">
+        </div>
+        <div class="form-group">
+          <label for="cTargetYF">청년부 여자부 목표 인원</label>
+          <input type="number" id="cTargetYF" min="0" placeholder="10">
         </div>
         <p class="help">적용한 뒤 <b>저장</b>을 눌러야 서버에 반영됩니다. 지구 이름을 바꾸면 그 지구에 속한 회원의 지구도 함께 바뀝니다(순서대로 대응).</p>
       </div>
@@ -922,7 +931,7 @@
     let BRANCH_NAME = "";    // 지부 이름 (예: 이도지부)
 
 
-    const EMPTY_DATA = { config: { districts: [], target4: null, targetY: null }, fourBu: [], youth: [], newMembers: [] };
+    const EMPTY_DATA = { config: { districts: [], target4: null, targetYM: 10, targetYF: 10 }, fourBu: [], youth: [], newMembers: [] };
     let state = JSON.parse(JSON.stringify(EMPTY_DATA));
     let currentDistrict = "전체";
     let currentDept = "전체";
@@ -995,7 +1004,8 @@
     function normalizeData(d) {
       d = d && typeof d === "object" ? d : {};
       ["fourBu", "youth", "newMembers"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
-      d.config = { districts: [], target4: null, targetY: null, ...(d.config || {}) };
+      d.config = { districts: [], target4: null, targetYM: 10, targetYF: 10, ...(d.config || {}) };
+      delete d.config.targetY;
       if (!Array.isArray(d.config.districts)) d.config.districts = [];
       return d;
     }
@@ -1247,40 +1257,41 @@
         return;
       }
 
-      const target4 = Number(state.config.target4) || 0;
-      const targetY = Number(state.config.targetY) || 0;
-      const targetAll = target4 + targetY;
-      if (!targetAll) {
-        document.getElementById("dashboard").innerHTML = `
-          <div class="dash-card"><div class="dash-title"><span>창가청년지부</span><span>목표 미설정</span></div><div class="dash-val">${sAll.completed}명</div></div>
-          <div class="dash-card"><div class="dash-title"><span>4부 정규좌담회</span><span>목표 미설정</span></div><div class="dash-val" style="color:#f97316;">${s4.completed}명</div></div>
-          <div class="dash-card"><div class="dash-title"><span>청년부</span><span>목표 미설정</span></div><div class="dash-val" style="color:#10b981;">${sY.completed}명</div></div>`;
-        return;
-      }
+      /* 달성률 규칙: 각 항목은 목표까지만 인정(초과분 미반영)
+         - 4부 = 달성 ÷ 목표
+         - 청년부 = 남자부·여자부가 각각 목표를 채워야 100% (남자부 10명, 여자부 10명)
+         - 창가청년지부 = (4부 + 남자부 + 여자부 인정 인원) ÷ 전체 목표 → 세 항목 모두 달성해야 100% */
+      const t4 = Number(state.config.target4) || 0;
+      const tM = Number(state.config.targetYM) || 0;
+      const tF = Number(state.config.targetYF) || 0;
+      const cM = calcStats(allY.filter(m => m.dept === "남자부")).completed;
+      const cF = calcStats(allY.filter(m => m.dept === "여자부")).completed;
+      const c4 = s4.completed;
+      const ok = (c, t) => Math.min(c, t);
+      const pctOf = (n, t) => t ? Math.floor((n / t) * 100) : 0;
+      const tY = tM + tF, tAll = t4 + tY;
+      const okY = ok(cM, tM) + ok(cF, tF), okAll = ok(c4, t4) + okY;
+      const pct4 = pctOf(ok(c4, t4), t4), pctY = pctOf(okY, tY), pctAll = pctOf(okAll, tAll);
+      const pctM = pctOf(ok(cM, tM), tM), pctF = pctOf(ok(cF, tF), tF);
+      const tgt = (c, t) => t ? `${c} / ${t}명` : `${c}명 · 목표 미설정`;
 
-      const pctOf = (n, t) => t ? Math.round((n / t) * 100) : 0;
-      const pct4 = pctOf(s4.completed, target4);
-      const pctY = pctOf(sY.completed, targetY);
-      const pctAll = pctOf(sAll.completed, targetAll);
-
-      const html = `
+      document.getElementById("dashboard").innerHTML = `
         <div class="dash-card">
-          <div class="dash-title"><span>창가청년지부 </span><span>${sAll.completed} / ${targetAll}명</span></div>
-          <div class="dash-val">${pctAll}%</div>
+          <div class="dash-title"><span>창가청년지부</span><span>${tAll ? `${okAll} / ${tAll}명` : "목표 미설정"}</span></div>
+          <div class="dash-val">${tAll ? pctAll + "%" : sAll.completed + "명"}</div>
           <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pctAll)}%"></div></div>
         </div>
         <div class="dash-card">
-          <div class="dash-title"><span>4부 정규좌담회 </span><span>${s4.completed} / ${target4}명 </span></div>
-          <div class="dash-val" style="color:#f97316;">${pct4}%</div>
+          <div class="dash-title"><span>4부 정규좌담회</span><span>${tgt(c4, t4)}</span></div>
+          <div class="dash-val" style="color:#f97316;">${t4 ? pct4 + "%" : c4 + "명"}</div>
           <div class="bar-bg"><div class="bar-fill orange" style="width:${Math.min(100, pct4)}%"></div></div>
         </div>
         <div class="dash-card">
-          <div class="dash-title"><span>청년부 </span><span>${sY.completed} / ${targetY}명</span></div>
-          <div class="dash-val" style="color:#10b981;">${pctY}%</div>
-          <div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctY)}%"></div></div>
-        </div>
-      `;
-      document.getElementById("dashboard").innerHTML = html;
+          <div class="dash-title"><span>청년부</span><span>남 ${cM}/${tM} · 여 ${cF}/${tF}</span></div>
+          <div class="dash-val" style="color:#10b981;">${tY ? pctY + "%" : sY.completed + "명"}</div>
+          <div class="yrow"><span>남자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctM)}%"></div></div><b>${pctM}%</b></div>
+          <div class="yrow"><span>여자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctF)}%"></div></div><b>${pctF}%</b></div>
+        </div>`;
     }
 
     function barColor(pct) {
@@ -1817,7 +1828,8 @@
       const c = state.config || {};
       document.getElementById("cDistricts").value = (c.districts || []).join(", ");
       document.getElementById("cTarget4").value = c.target4 ?? "";
-      document.getElementById("cTargetY").value = c.targetY ?? "";
+      document.getElementById("cTargetYM").value = c.targetYM ?? "";
+      document.getElementById("cTargetYF").value = c.targetYF ?? "";
       document.getElementById("configModal").classList.add("show");
     }
 
@@ -1831,7 +1843,7 @@
       oldD.forEach((d, i) => { if (newD[i] && newD[i] !== d && !newD.includes(d)) renames[d] = newD[i]; });
       ["fourBu", "youth", "newMembers"].forEach(k => state[k].forEach(m => { if (renames[m.district]) m.district = renames[m.district]; }));
       const num = id => { const v = document.getElementById(id).value.trim(); return v === "" ? null : Math.max(0, parseInt(v, 10) || 0); };
-      state.config = { ...state.config, districts: newD, target4: num("cTarget4"), targetY: num("cTargetY") };
+      state.config = { ...state.config, districts: newD, target4: num("cTarget4"), targetYM: num("cTargetYM"), targetYF: num("cTargetYF") };
       closeConfig();
       renderTabs();
       renderAll();
