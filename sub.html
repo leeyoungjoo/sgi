@@ -1653,7 +1653,9 @@
       }
       closeModal();
       renderAll();
-      showToast("상세 정보가 저장되었습니다.");
+      // 팝업에서 저장하면 바로 서버(DB)에 저장. 로그인 전이면 로그인 창을 띄우고, 로그인하면 이어서 저장
+      if (!auth) showToast("로그인하면 서버에 저장됩니다.");
+      saveRoster();
     }
 
     document.addEventListener("keydown", e => {
