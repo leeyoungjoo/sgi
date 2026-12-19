@@ -170,6 +170,40 @@
     .sync-dot.err { background: #dc2626; }
     .sync-bar .sync-msg { flex: 1; min-width: 0; }
     .sync-bar a { color: #1a4d8f; }
+
+    /* 지부간부 메시지 */
+    .msg-board { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; cursor: pointer; transition: box-shadow .15s; }
+    .msg-board:hover { box-shadow: 0 2px 10px rgba(217,119,6,.15); }
+    .msg-board:focus { outline: 2px solid #f59e0b; outline-offset: 1px; }
+    .msg-board-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #b45309; margin-bottom: 4px; }
+    .msg-board-head .msg-more { font-weight: 700; color: #92400e; font-size: 12px; }
+    .msg-line { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 0; }
+    .msg-role { flex: none; font-size: 12px; font-weight: 800; color: #fff; border-radius: 999px; padding: 2px 8px; }
+    .msg-role.leader { background: #1d4ed8; }
+    .msg-role.women { background: #be185d; }
+    .msg-ticker { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 15px; color: #1f2937; font-weight: 600; }
+    .msg-ticker .msg-track { display: inline-block; }
+    .msg-ticker .msg-track span { display: inline-block; }
+    .msg-ticker:not(.scroll) .msg-track { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+    .msg-ticker .msg-track span + span { padding-left: 3em; }
+    .msg-ticker:not(.scroll) .msg-track span + span { display: none; }
+    .msg-ticker.scroll .msg-track { animation: msgScroll var(--dur, 12s) linear infinite; padding-left: 0; }
+    @keyframes msgScroll { from { transform: translateX(0); } to { transform: translateX(var(--dist, -50%)); } }
+    .msg-empty { font-size: 14px; color: #92400e; }
+    .msg-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .msg-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .msg-card-time { font-size: 12px; color: #64748b; }
+    .msg-card-text { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.6; color: #1f2937; }
+    .msg-card-text.none { color: #94a3b8; }
+    .msg-form { border-top: 1px dashed #e5e7eb; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .msg-form select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; }
+    .msg-count { font-size: 12px; color: #64748b; text-align: right; }
+    .sync-bar.bottom { margin: 16px 0 0; }
+    #msgModal .modal-body { max-height: 70vh; overflow-y: auto; }
+    /* 테이블 이름 · 참석횟수 글자 크게 */
+    .name-link { font-size: 1.08rem; }
+    td.col-cnt { font-size: 1.1rem; }
+    td.col-cnt input { font-size: 1.05rem; }
     .modal-body .help { font-size: 12px; color: #64748b; line-height: 1.5; margin: 0; }
     .btn-print { background: #0f766e; color: #fff; }
     .search-box { display: flex; gap: 4px; align-items: center; }
@@ -789,6 +823,19 @@
     .dept-btn.d-yeoseong.active { background: #be185d; border-color: #be185d; }
     .dept-btn.d-namja.active { background: #047857; border-color: #047857; }
     .dept-btn.d-yeoja.active { background: #6d28d9; border-color: #6d28d9; }
+    @media (max-width: 768px) {
+      /* 입력칸 글자 16px 이상: 아이폰에서 입력할 때 화면이 확대되지 않음 */
+      input[type="text"], input[type="number"], input[type="password"], input[type="search"], input:not([type]),
+      textarea, select, select.dept-select, td input.slot-input, .msg-form select { font-size: 16px !important; }
+      .name-link { font-size: 1.05rem !important; }
+      td.col-cnt { font-size: 1.05rem !important; }
+      .msg-board { padding: 8px 10px; }
+      .msg-ticker { font-size: 14px; }
+    }
+    @media print {
+      .msg-board { display: none !important; }
+      .name-link, td.col-cnt, td.col-cnt input { font-size: 0.76rem !important; }
+    }
   </style>
 </head>
 <body>
@@ -811,10 +858,10 @@
       </div>
     </div>
 
-    <!-- 저장 상태 -->
-    <div class="sync-bar" id="syncBar">
-      <span class="sync-dot busy" id="syncDot"></span>
-      <span class="sync-msg" id="syncMsg">명단을 불러오는 중...</span>
+    <!-- 지부간부 메시지 -->
+    <div class="msg-board" id="msgBoard" role="button" tabindex="0" onclick="openMessages()" onkeydown="if(event.key==='Enter')openMessages()">
+      <div class="msg-board-head"><span>📢 지부간부 메시지</span><span class="msg-more">자세히 보기 ›</span></div>
+      <div id="msgLines"><div class="msg-empty">불러오는 중...</div></div>
     </div>
 
     <!-- 달성 퍼센트 그래프 대시보드 -->
@@ -873,6 +920,12 @@
     </div>
 
     <div class="hint">※ <b>이름</b>을 클릭하면 활동및기원자·연고자 및 이름을 편집할 수 있는 팝업이 열립니다. 셀을 클릭해 입력·수정하면 달성률 그래프가 즉시 갱신되며, PC에서는 좌측 <b>⋮⋮</b> 핸들을 드래그해 같은 지구 내에서 순서를 변경할 수 있습니다. 수정한 내용을 보관하거나 공유하려면 <b>[저장]</b>을 누르세요.</div>
+
+    <!-- 저장 상태 -->
+    <div class="sync-bar bottom" id="syncBar">
+      <span class="sync-dot busy" id="syncDot"></span>
+      <span class="sync-msg" id="syncMsg">명단을 불러오는 중...</span>
+    </div>
   </div>
 
   <!-- 회원 상세 정보 레이어 팝업 -->
@@ -963,6 +1016,35 @@
         <button class="btn btn-cancel-modal" onclick="closeConfig()">취소</button>
         <button class="btn btn-save-modal" onclick="applyConfig()">적용</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="msgModal" onclick="if(event.target===this) closeMessages()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📢 지부간부 메시지</h3>
+        <button class="modal-close" onclick="closeMessages()" title="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="msgView" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div class="msg-form" id="msgForm">
+          <div class="form-group">
+            <label for="msgRole">작성자</label>
+            <select id="msgRole" onchange="fillMessageForm()">
+              <option value="leader">지부장 (남자)</option>
+              <option value="women">지부여성부장 (여자)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="msgText">메시지</label>
+            <textarea id="msgText" rows="4" maxlength="300" placeholder="지부 멤버에게 전할 메시지를 입력하세요" oninput="document.getElementById('msgCount').textContent=this.value.length+' / 300'"></textarea>
+            <div class="msg-count" id="msgCount">0 / 300</div>
+          </div>
+          <p class="help">비우고 저장하면 해당 메시지가 지워집니다.</p>
+        </div>
+        <p class="help" id="msgLoginNote">로그인하면 지부장·지부여성부장 메시지를 입력할 수 있습니다.</p>
+      </div>
+      <div class="modal-footer" id="msgFooter"></div>
     </div>
   </div>
 
@@ -1181,6 +1263,7 @@
       d.config = { districts: [], target4: null, targetYM: 10, targetYF: 10, ...(d.config || {}) };
       delete d.config.targetY;
       if (!Array.isArray(d.config.districts)) d.config.districts = [];
+      if (!d.messages || typeof d.messages !== "object" || Array.isArray(d.messages)) d.messages = {};
       return d;
     }
 
@@ -1235,7 +1318,12 @@
       BRANCH_NAME = name;
       document.getElementById("pageTitle").textContent = `${name} 창가청년지부 도전 명단`;
       document.title = `${name} 달성현황`;
+      // 주소창을 지부 공유 주소(예: ido.html)로 바꿔 둠: 이 주소를 SNS에 공유하면 지부 이름이 들어간 미리보기가 나옴
+      if (SHARE_PAGES.includes(code) && /\/sub\.html$/i.test(location.pathname)) {
+        try { history.replaceState(history.state, "", `${code}.html${location.hash}`); } catch (e) {}
+      }
     }
+    const SHARE_PAGES = ["ara", "ido", "seogwangyang", "ildo", "jungang", "donggwangyang", "samhwa", "jocheon", "gujwa"];
 
     function applyRemote(r) {
       state = r.data;
@@ -1334,6 +1422,7 @@
     function closeLogin() {
       document.getElementById("loginModal").classList.remove("show");
       pendingSaveAfterLogin = false;
+      pendingMsgAfterLogin = false;
     }
 
     async function doLogin() {
@@ -1352,7 +1441,10 @@
         const store = document.getElementById("lRemember").checked ? localStorage : sessionStorage;
         store.setItem("rosterAuth", JSON.stringify(auth));
         const thenSave = pendingSaveAfterLogin;
+        const thenMsg = pendingMsgAfterLogin;
         closeLogin();
+        pendingMsgAfterLogin = false;
+        if (thenMsg) openMessages();
         updateSyncStatus();
         showToast("로그인되었습니다.");
         if (thenSave) saveRoster();
@@ -1833,7 +1925,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") { closeModal(); closeMessages(); }
     });
 
 
@@ -1961,6 +2053,7 @@
         renderDistrictTables("fourBu");
         renderDistrictTables("youth");
       }
+      renderMessages();
       updateSyncStatus();
     }
 
@@ -1977,6 +2070,108 @@
         }
       });
     });
+
+
+    /* ================= 지부간부 메시지 =================
+       state.messages = { leader: {text, at}, women: {text, at} }  (명단과 함께 서버에 저장) */
+    const MSG_ROLES = [
+      { key: "leader", label: "지부장" },
+      { key: "women", label: "지부여성부장" }
+    ];
+    let pendingMsgAfterLogin = false;
+
+    function msgTime(at) {
+      if (!at) return "";
+      return new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("msgLines");
+      if (!box || !state) return;
+      const msgs = state.messages || {};
+      const list = MSG_ROLES.filter(r => msgs[r.key] && msgs[r.key].text);
+      if (!list.length) {
+        box.innerHTML = `<div class="msg-empty">등록된 메시지가 없습니다.${auth ? " 눌러서 작성하세요." : ""}</div>`;
+        return;
+      }
+      box.innerHTML = list.map(r => {
+        const t = escapeHtml(msgs[r.key].text.replace(/\s*\n+\s*/g, " "));
+        return `<div class="msg-line"><span class="msg-role ${r.key}">${r.label}</span>
+          <div class="msg-ticker"><span class="msg-track"><span>${t}</span><span aria-hidden="true">${t}</span></span></div></div>`;
+      }).join("");
+      layoutTickers();
+    }
+
+    // 모바일에서 메시지가 칸보다 길면 가로로 흐르게
+    function layoutTickers() {
+      const mobile = window.innerWidth <= 768;
+      document.querySelectorAll("#msgLines .msg-ticker").forEach(tk => {
+        tk.classList.remove("scroll");
+        const first = tk.querySelector(".msg-track span");
+        const overflow = first.scrollWidth > tk.clientWidth + 1;
+        if (mobile && overflow) {
+          tk.classList.add("scroll");
+          const shift = tk.querySelector(".msg-track span + span").offsetLeft;  // 한 바퀴 이동 거리
+          tk.style.setProperty("--dist", `-${shift}px`);
+          tk.style.setProperty("--dur", `${Math.max(6, shift / 45)}s`);
+        }
+      });
+    }
+    let tickerTimer = null;
+    window.addEventListener("resize", () => { clearTimeout(tickerTimer); tickerTimer = setTimeout(layoutTickers, 200); });
+
+    function openMessages() {
+      const msgs = (state && state.messages) || {};
+      document.getElementById("msgView").innerHTML = MSG_ROLES.map(r => {
+        const m = msgs[r.key];
+        return `<div class="msg-card">
+          <div class="msg-card-head"><span class="msg-role ${r.key}">${r.label}</span><span class="msg-card-time">${m && m.text ? msgTime(m.at) : ""}</span></div>
+          <div class="msg-card-text ${m && m.text ? "" : "none"}">${m && m.text ? escapeHtml(m.text) : "등록된 메시지가 없습니다."}</div>
+        </div>`;
+      }).join("");
+      document.getElementById("msgForm").style.display = auth ? "flex" : "none";
+      document.getElementById("msgLoginNote").style.display = auth ? "none" : "block";
+      document.getElementById("msgFooter").innerHTML = auth
+        ? `<button class="btn btn-cancel-modal" onclick="closeMessages()">닫기</button>
+           <button class="btn btn-save-modal" id="btnMsgSave" onclick="saveMessage()">저장</button>`
+        : `<button class="btn btn-cancel-modal" onclick="closeMessages()">닫기</button>
+           <button class="btn btn-save-modal" onclick="loginForMessage()">로그인하고 작성</button>`;
+      if (auth) fillMessageForm();
+      document.getElementById("msgModal").classList.add("show");
+    }
+
+    function closeMessages() { document.getElementById("msgModal").classList.remove("show"); }
+
+    function fillMessageForm() {
+      const role = document.getElementById("msgRole").value;
+      const m = (state.messages || {})[role];
+      const ta = document.getElementById("msgText");
+      ta.value = m && m.text ? m.text : "";
+      document.getElementById("msgCount").textContent = ta.value.length + " / 300";
+    }
+
+    function loginForMessage() {
+      closeMessages();
+      openLogin();
+      pendingMsgAfterLogin = true;
+    }
+
+    async function saveMessage() {
+      if (!auth) { loginForMessage(); return; }
+      const role = document.getElementById("msgRole").value;
+      const text = document.getElementById("msgText").value.trim();
+      const cur = (state.messages || {})[role];
+      if ((cur && cur.text || "") === text) { showToast("변경 사항이 없습니다."); return; }
+      if (!state.messages) state.messages = {};
+      if (text) state.messages[role] = { text, at: new Date().toISOString() };
+      else delete state.messages[role];
+      renderMessages();
+      const btn = document.getElementById("btnMsgSave");
+      if (btn) btn.disabled = true;
+      await saveRoster();
+      if (btn) btn.disabled = false;
+      if (!isDirty()) { closeMessages(); renderMessages(); }
+    }
 
     function escapeHtml(v) {
       return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

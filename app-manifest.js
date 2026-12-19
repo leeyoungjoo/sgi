@@ -1,6 +1,6 @@
 /* 홈 화면 바로가기(앱) 정보
    - 지금 보고 있는 주소(지부 파라미터 포함)를 그대로 시작 주소로 저장
-   - 이름: 메인은 "창가청년지부 달성현황", 지부 화면은 "○○지부 달성현황"
+   - 이름: 메인은 "동제주권 달성현황", 지부 화면은 "○○지부 달성현황"
    <head> 안에서 바로 실행되도록 defer/async 없이 불러옵니다. */
 (function () {
   var BR = { ara: "아라지부", ido: "이도지부", seogwangyang: "서광양지부", ildo: "일도지부", jungang: "중앙지부",
@@ -8,7 +8,7 @@
   var q = (new URLSearchParams(location.search).get("branch") || "").trim();
   var branchName = BR[q] || (/지부$/.test(q) ? q : "");
   var isSub = /sub\.html$/i.test(location.pathname);
-  var title = branchName ? branchName + " 달성현황" : "창가청년지부 달성현황";
+  var title = branchName ? branchName + " 달성현황" : "동제주권 달성현황";
   window.APP_TITLE = title;
 
   var here = location.href.split("#")[0];
