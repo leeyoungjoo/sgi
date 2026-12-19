@@ -305,9 +305,9 @@
     }
     tbody tr:nth-child(even) { background: #f9fafb; }
     tbody tr:hover { background: #eff6ff; }
-    /* 순서 이동: 휴대폰은 누르는 중(연한 표시) → 1초 뒤 이동 가능(주황 테두리) / PC는 ⋮⋮를 누르면 바로 주황 테두리 */
+    /* 순서 이동: 휴대폰은 누르는 중(연한 표시) → 0.5초 뒤 이동 가능(주황 테두리) / PC는 ⋮⋮를 누르면 바로 주황 테두리 */
     .drag-handle { -webkit-touch-callout: none; -webkit-user-select: none; }
-    tbody tr.drag-hold > td { background: #fff7ed !important; transition: background 1s; }
+    tbody tr.drag-hold > td { background: #fff7ed !important; transition: background .5s; }
     tbody tr.drag-ready { outline: 1.5px solid #f97316; outline-offset: -1.5px; }
     tbody tr.drag-ready > td { background: #ffedd5 !important; border-top: 1px solid #f97316 !important; border-bottom: 1px solid #f97316 !important; }
     tbody tr.drag-ready > td:first-child { border-left: 1px solid #f97316 !important; }
@@ -2363,8 +2363,8 @@
       saveRoster();
     }
 
-    // 휴대폰: ⋮⋮ 핸들을 1초 이상 누르고 있으면 이동 가능 상태(주황 테두리)가 되고, 그대로 끌어서 순서 변경 (같은 지구·부서 안에서)
-    const TOUCH_HOLD_MS = 1000;
+    // 휴대폰: ⋮⋮ 핸들을 0.5초 이상 누르고 있으면 이동 가능 상태(주황 테두리)가 되고, 그대로 끌어서 순서 변경 (같은 지구·부서 안에서)
+    const TOUCH_HOLD_MS = 500;
     function attachTouchDrag(tbody, key) {
       tbody.querySelectorAll(".drag-handle").forEach(handle => {
         const tr = handle.closest("tr");
@@ -2392,7 +2392,7 @@
           e.preventDefault();
           const t = e.touches[0];
           if (!ready) {
-            // 1초가 되기 전에 손가락을 움직이면 취소
+            // 0.5초가 되기 전에 손가락을 움직이면 취소
             if (Math.abs(t.clientY - startY) > 12) reset();
             return;
           }
