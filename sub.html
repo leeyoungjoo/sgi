@@ -1740,7 +1740,7 @@
                 <tr draggable="true" data-key="${key}" data-dist="${grp.id}" data-idx="${idx}" onclick="onRowClick(event, '${key}', ${idx})">
                   <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                   <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
-                  <td class="col-group">${groupCell(m, `updateField('${key}', ${idx}, 'group', this.value)`)}</td>
+                  <td class="col-group">${groupCell(m, key, idx)}</td>
                   <td class="col-dept">
                     <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateField('${key}', ${idx}, 'dept', this.value)">
                       ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
@@ -1949,7 +1949,7 @@
       document.getElementById("modalTitle").textContent = `${formatNameDept(m)} 상세 정보`;
       document.getElementById("mName").value = m.name || "";
       document.getElementById("mDept").value = m.dept || (key === "youth" ? "남자부" : "여성부");
-      document.getElementById("mGroupWrap").innerHTML = groupField(m.district, m.group || "");
+      document.getElementById("mGroupWrap").innerHTML = groupField(key, m);
       document.getElementById("mActPray").value = getActPray(m);
       document.getElementById("mConnection").value = m.connection || "";
       const monthsGroup = document.getElementById("mMonthsGroup");
@@ -1975,7 +1975,7 @@
       const nameVal = document.getElementById("mName").value.trim();
       if (nameVal) m.name = nameVal;
       m.dept = document.getElementById("mDept").value;
-      m.group = document.getElementById("mGroup").value.trim();
+      applyGroupValue(m, document.getElementById("mGroup").value);
       // 콤마로 구분된 이름을 정리하여 저장
       const rawActPray = document.getElementById("mActPray").value;
       m.actPray = rawActPray
@@ -2038,7 +2038,7 @@
               <tr draggable="true" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
                 <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                 <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
-                <td class="col-group">${groupCell(m, `updateNewMemberField(${idx}, 'group', this.value)`)}</td>
+                <td class="col-group">${groupCell(m, "newMembers", idx)}</td>
                 <td class="col-dept">
                   <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateNewMemberField(${idx}, 'dept', this.value)">
                     ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
@@ -2262,25 +2262,59 @@
       }));
       return seen;
     }
-    function groupOptions(dist, cur) {
-      const list = groupsFor(dist).slice();
-      if (cur && !list.includes(cur)) list.push(cur);
-      return `<option value="">-</option>` + list.map(g => `<option value="${escapeHtml(g)}" ${g === cur ? "selected" : ""}>${escapeHtml(g)}</option>`).join("");
+    // 반 선택 값은 "지구||반" 형태: 반을 고르면 그 반이 속한 지구도 함께 정해짐
+    const GSEP = "||";
+    // 청년부는 지구별로 나뉜 표가 아니라서 모든 지구의 반을 보여 줌 (현재 탭이 지구면 그 지구만)
+    function groupDistricts(key, m) {
+      if (key === "youth") return currentDistrict !== "전체" && DISTRICTS.includes(currentDistrict) ? [currentDistrict] : DISTRICTS.slice();
+      return [m.district];
+    }
+    function hasGroupLists(dists) { return dists.some(d => groupsFor(d).length); }
+    function groupOptions(dists, m) {
+      const curG = (m.group || "").trim(), curD = m.district || "";
+      let found = false;
+      const block = d => groupsFor(d).map(g => {
+        const sel = g === curG && d === curD;
+        if (sel) found = true;
+        return `<option value="${escapeHtml(d + GSEP + g)}" ${sel ? "selected" : ""}>${escapeHtml(g)}</option>`;
+      }).join("");
+      let html = dists.length > 1
+        ? dists.filter(d => groupsFor(d).length).map(d => `<optgroup label="${escapeHtml(d)}지구">${block(d)}</optgroup>`).join("")
+        : block(dists[0]);
+      // 목록에 없는 기존 값도 보이게 유지
+      if (curG && !found) html = `<option value="${escapeHtml(curD + GSEP + curG)}" selected>${escapeHtml(curG)}</option>` + html;
+      return `<option value="${escapeHtml(curD + GSEP)}">-</option>` + html;
+    }
+    // 반 선택 값을 회원에 반영 (반이 다른 지구 것이면 지구도 바꿈)
+    function applyGroupValue(m, value) {
+      if (value.includes(GSEP)) {
+        const [d, g] = value.split(GSEP);
+        if (d) m.district = d;
+        m.group = g.trim();
+      } else {
+        m.group = value.trim();
+      }
+    }
+    function setMemberGroup(key, idx, value) {
+      applyGroupValue(state[key][idx], value);
+      renderAll();
     }
     // 표 안의 반 칸: 반 목록이 있으면 선택 상자, 없으면 직접 입력
-    function groupCell(m, onchange) {
-      const cur = (m.group || "").trim();
-      if (!groupsFor(m.district).length) {
-        return `<input type="text" value="${escapeHtml(cur)}" onchange="${onchange}" />`;
+    function groupCell(m, key, idx) {
+      const dists = groupDistricts(key, m);
+      const onchange = `setMemberGroup('${key}', ${idx}, this.value)`;
+      if (!hasGroupLists(dists)) {
+        return `<input type="text" value="${escapeHtml((m.group || "").trim())}" onchange="${onchange}" />`;
       }
-      return `<select class="group-select" onchange="${onchange}">${groupOptions(m.district, cur)}</select>`;
+      return `<select class="group-select" onchange="${onchange}">${groupOptions(dists, m)}</select>`;
     }
     // 회원 팝업의 반 입력
-    function groupField(dist, cur) {
-      if (!groupsFor(dist).length) {
-        return `<input type="text" id="mGroup" value="${escapeHtml(cur)}" placeholder="반 이름 (지부 설정에서 등록하면 선택할 수 있어요)">`;
+    function groupField(key, m) {
+      const dists = key === "youth" ? DISTRICTS.slice() : [m.district];
+      if (!hasGroupLists(dists)) {
+        return `<input type="text" id="mGroup" value="${escapeHtml(m.group || "")}" placeholder="반 이름 (지부 설정에서 등록하면 선택할 수 있어요)">`;
       }
-      return `<select id="mGroup">${groupOptions(dist, cur)}</select>`;
+      return `<select id="mGroup">${groupOptions(dists, m)}</select>`;
     }
 
     // 지부 설정: 지구 목록에 맞춰 지구별 반 입력칸을 그림 (지구 이름을 고쳐도 같은 줄의 입력값 유지)
