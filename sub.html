@@ -251,6 +251,8 @@
     .nm-toggle:hover { background: #f1f5f9; }
     #section-newMembers.collapsed #container-newMembers { display: none; }
     @media print { .nm-toggle { display: none !important; } }
+    /* 화면 폭 1180px 이하: 달성률 열 숨김 */
+    @media (max-width: 1180px) { .col-pct { display: none !important; } }
     .section-header {
       display: flex;
       justify-content: space-between;
