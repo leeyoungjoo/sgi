@@ -1009,11 +1009,11 @@
           <label for="cTargetYF">청년부 여자부 목표 인원</label>
           <input type="number" id="cTargetYF" min="0" placeholder="10">
         </div>
-        <p class="help">적용한 뒤 <b>저장</b>을 눌러야 서버에 반영됩니다. 지구 이름을 바꾸면 그 지구에 속한 회원의 지구도 함께 바뀝니다(순서대로 대응).</p>
+        <p class="help"><b>저장</b>을 누르면 바로 서버에 저장됩니다(로그인 필요). 지구 이름을 바꾸면 그 지구에 속한 회원의 지구도 함께 바뀝니다(순서대로 대응).</p>
       </div>
       <div class="modal-footer">
         <button class="btn btn-cancel-modal" onclick="closeConfig()">취소</button>
-        <button class="btn btn-save-modal" onclick="applyConfig()">적용</button>
+        <button class="btn btn-save-modal" onclick="applyConfig()">저장</button>
       </div>
     </div>
   </div>
@@ -2216,7 +2216,8 @@
       closeConfig();
       renderTabs();
       renderAll();
-      showToast("설정을 적용했습니다. 저장을 눌러 반영하세요.");
+      if (!auth) showToast("로그인하면 서버에 저장됩니다.");
+      saveRoster();  // 바로 서버(DB)에 저장 (로그인 전이면 로그인 후 이어서 저장)
     }
 
     function runSearch() {
