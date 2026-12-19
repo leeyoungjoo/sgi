@@ -4,6 +4,12 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // 아이폰·아이패드: 입력칸을 눌러도 화면이 자동 확대되지 않게 (손가락으로 확대하는 것은 그대로 가능)
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+      document.querySelector('meta[name="viewport"]').content = "width=device-width, initial-scale=1.0, maximum-scale=1";
+    }
+  </script>
   <title>창가청년지부 도전 명단</title>
   <meta name="description" content="지부별 4부 정규좌담회 · 청년부 도전 명단과 달성률을 확인하고 입력합니다.">
   <meta name="theme-color" content="#1a4d8f">
@@ -199,6 +205,8 @@
     #msgModal .modal-body { max-height: 70vh; overflow-y: auto; }
     /* 테이블 이름 · 참석횟수 글자 크게 */
     .name-link { font-size: 1.08rem; }
+    /* 연번 · 반 · 부서는 작게 (같은 크기) */
+    td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.85rem; }
     td.col-cnt { font-size: 1.1rem; }
     td.col-cnt input { font-size: 1.05rem; }
     .modal-body .help { font-size: 12px; color: #64748b; line-height: 1.5; margin: 0; }
@@ -826,11 +834,19 @@
       textarea, select, select.dept-select, td input.slot-input, .msg-form select { font-size: 16px !important; }
       .name-link { font-size: 1.05rem !important; }
       td.col-cnt { font-size: 1.05rem !important; }
+      td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.8rem !important; }
       .msg-line { padding: 7px 10px; }
     }
     @media print {
       .msg-board { display: none !important; }
-      .name-link, td.col-cnt, td.col-cnt input { font-size: 0.76rem !important; }
+      /* 인쇄: 이름·횟수는 조금 크게, 연번·반·부서는 작게 / 행 높이 줄임 */
+      .name-link, td.col-cnt, td.col-cnt input { font-size: 0.8rem !important; }
+      td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.66rem !important; }
+      thead th { padding: 2px 3px !important; }
+      tbody td { padding: 0 3px !important; line-height: 1.15 !important; height: auto !important; }
+      tbody td input, tbody td select, .dept-select { padding: 0 !important; height: auto !important; line-height: 1.15 !important; }
+      .dept-select { -webkit-appearance: none !important; appearance: none !important; background-image: none !important; text-align-last: center; }
+      .name-link { padding: 0 2px !important; line-height: 1.15 !important; }
     }
   </style>
 </head>
