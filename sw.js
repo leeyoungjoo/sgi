@@ -1,7 +1,7 @@
 /* 홈 화면 앱(PWA)용 서비스 워커
    - 같은 사이트의 파일만 다루고, 명단 데이터(Supabase)는 건드리지 않음
-   - 항상 네트워크에서 최신 파일을 먼저 받고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줌 */
-const CACHE = "sgi-v2";
+   - 항상 서버에서 최신 파일을 먼저 확인하고, 인터넷이 끊겼을 때만 저장해 둔 파일을 보여 줌 */
+const CACHE = "sgi-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -18,7 +18,8 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     try {
-      const res = await fetch(req);
+      // 브라우저 캐시를 쓰지 않고 서버에 새 버전이 있는지 항상 확인 (바뀌지 않았으면 서버가 짧게 304로 응답)
+      const res = await fetch(req, { cache: "no-cache" });
       if (res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});

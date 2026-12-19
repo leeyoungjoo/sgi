@@ -12,7 +12,7 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <script src="app-manifest.js"></script>
+  <script src="app-manifest.js?v=3"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1208,7 +1208,18 @@
     }
 
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {}));
+    }
+
+    // 새 버전이 배포되어 서비스워커가 바뀌면 한 번만 자동 새로고침
+    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (swReloaded) return;
+        swReloaded = true;
+        if (typeof isDirty === "function" && isDirty()) return;  // 저장 안 한 수정이 있으면 새로고침하지 않음
+        location.reload();
+      });
     }
 
     let lastIsMobile = window.innerWidth <= 768;
