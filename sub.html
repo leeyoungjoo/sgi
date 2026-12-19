@@ -178,9 +178,11 @@
     .msg-board-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #b45309; margin-bottom: 4px; }
     .msg-board-head .msg-more { font-weight: 700; color: #92400e; font-size: 12px; }
     .msg-line { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 0; }
-    .msg-role { flex: none; font-size: 12px; font-weight: 800; color: #fff; border-radius: 999px; padding: 2px 8px; }
-    .msg-role.leader { background: #1d4ed8; }
-    .msg-role.women { background: #be185d; }
+    .msg-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+    .msg-icon svg { width: 23px; height: 23px; fill: #fff; }
+    .msg-icon.leader { background: #1d4ed8; }
+    .msg-icon.women { background: #db2777; }
+    .msg-who { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: #1f2937; }
     .msg-ticker { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 15px; color: #1f2937; font-weight: 600; }
     .msg-ticker .msg-track { display: inline-block; }
     .msg-ticker .msg-track span { display: inline-block; }
@@ -1031,8 +1033,8 @@
           <div class="form-group">
             <label for="msgRole">작성자</label>
             <select id="msgRole" onchange="fillMessageForm()">
-              <option value="leader">지부장 (남자)</option>
-              <option value="women">지부여성부장 (여자)</option>
+              <option value="leader">지부장</option>
+              <option value="women">지부여성부장</option>
             </select>
           </div>
           <div class="form-group">
@@ -2079,6 +2081,14 @@
       { key: "women", label: "지부여성부장" }
     ];
     let pendingMsgAfterLogin = false;
+    // 지부장 = 남자, 지부여성부장 = 여자 사람 모양 아이콘
+    const MSG_ICON_SVG = {
+      leader: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M9.6 8.6h4.8a1.7 1.7 0 0 1 1.7 1.7v4.9h-1.7V21h-1.7v-5.3h-1.4V21H9.6v-5.8H7.9v-4.9a1.7 1.7 0 0 1 1.7-1.7z"/></svg>',
+      women: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M10.4 8.6h3.2c.7 0 1.3.5 1.5 1.1l2 6.3h-2.5V21h-1.6v-5h-2V21H9.4v-5H6.9l2-6.3c.2-.6.8-1.1 1.5-1.1z"/></svg>'
+    };
+    function msgIcon(r) {
+      return `<span class="msg-icon ${r.key}" title="${r.label}" role="img" aria-label="${r.label}">${MSG_ICON_SVG[r.key]}</span>`;
+    }
 
     function msgTime(at) {
       if (!at) return "";
@@ -2096,7 +2106,7 @@
       }
       box.innerHTML = list.map(r => {
         const t = escapeHtml(msgs[r.key].text.replace(/\s*\n+\s*/g, " "));
-        return `<div class="msg-line"><span class="msg-role ${r.key}">${r.label}</span>
+        return `<div class="msg-line">${msgIcon(r)}
           <div class="msg-ticker"><span class="msg-track"><span>${t}</span><span aria-hidden="true">${t}</span></span></div></div>`;
       }).join("");
       layoutTickers();
@@ -2125,7 +2135,7 @@
       document.getElementById("msgView").innerHTML = MSG_ROLES.map(r => {
         const m = msgs[r.key];
         return `<div class="msg-card">
-          <div class="msg-card-head"><span class="msg-role ${r.key}">${r.label}</span><span class="msg-card-time">${m && m.text ? msgTime(m.at) : ""}</span></div>
+          <div class="msg-card-head"><span class="msg-who">${msgIcon(r)}${r.label}</span><span class="msg-card-time">${m && m.text ? msgTime(m.at) : ""}</span></div>
           <div class="msg-card-text ${m && m.text ? "" : "none"}">${m && m.text ? escapeHtml(m.text) : "등록된 메시지가 없습니다."}</div>
         </div>`;
       }).join("");
