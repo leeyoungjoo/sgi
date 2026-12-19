@@ -172,30 +172,25 @@
     .sync-bar a { color: #1a4d8f; }
 
     /* 지부간부 메시지 */
-    .msg-board { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; cursor: pointer; transition: box-shadow .15s; }
-    .msg-board:hover { box-shadow: 0 2px 10px rgba(217,119,6,.15); }
-    .msg-board:focus { outline: 2px solid #f59e0b; outline-offset: 1px; }
-    .msg-board-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #b45309; margin-bottom: 4px; }
-    .msg-board-head .msg-more { font-weight: 700; color: #92400e; font-size: 12px; }
-    .msg-line { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 0; }
-    .msg-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
-    .msg-icon svg { width: 23px; height: 23px; fill: #fff; }
-    .msg-icon.leader { background: #1d4ed8; }
-    .msg-icon.women { background: #db2777; }
-    .msg-who { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: #1f2937; }
-    .msg-ticker { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 15px; color: #1f2937; font-weight: 600; }
-    .msg-ticker .msg-track { display: inline-block; }
-    .msg-ticker .msg-track span { display: inline-block; }
-    .msg-ticker:not(.scroll) .msg-track { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-    .msg-ticker .msg-track span + span { padding-left: 3em; }
-    .msg-ticker:not(.scroll) .msg-track span + span { display: none; }
-    .msg-ticker.scroll .msg-track { animation: msgScroll var(--dur, 12s) linear infinite; padding-left: 0; }
-    @keyframes msgScroll { from { transform: translateX(0); } to { transform: translateX(var(--dist, -50%)); } }
-    .msg-empty { font-size: 14px; color: #92400e; }
-    .msg-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .msg-board { background: #fff; border: 1px solid #edf1f7; border-radius: 16px; box-shadow: 0 2px 14px rgba(15,23,42,.06); margin-bottom: 14px; cursor: pointer; overflow: hidden; transition: box-shadow .2s, transform .2s; }
+    .msg-board:hover { box-shadow: 0 6px 20px rgba(15,23,42,.09); }
+    .msg-board:active { transform: scale(.995); }
+    .msg-board:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .msg-line { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; }
+    .msg-line + .msg-line { border-top: 1px solid #f1f5f9; }
+    .msg-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+    .msg-icon svg { width: 26px; height: 26px; }
+    .msg-icon.leader { background: #e8f0fe; fill: #3b6fd8; }
+    .msg-icon.women { background: #fdecf4; fill: #d6478b; }
+    .msg-who { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #334155; }
+    .msg-text { flex: 1; min-width: 0; font-size: 15px; line-height: 1.5; color: #334155; font-weight: 500;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .msg-chev { flex: none; color: #cbd5e1; font-size: 22px; line-height: 1; }
+    .msg-empty { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; font-size: 15px; color: #94a3b8; }
+    .msg-card { border: 1px solid #edf1f7; border-radius: 14px; padding: 12px 14px; background: #fafbfd; }
     .msg-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .msg-card-time { font-size: 12px; color: #64748b; }
-    .msg-card-text { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.6; color: #1f2937; }
+    .msg-card-text { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.65; color: #334155; }
     .msg-card-text.none { color: #94a3b8; }
     .msg-form { border-top: 1px dashed #e5e7eb; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
     .msg-form select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; }
@@ -831,8 +826,11 @@
       textarea, select, select.dept-select, td input.slot-input, .msg-form select { font-size: 16px !important; }
       .name-link { font-size: 1.05rem !important; }
       td.col-cnt { font-size: 1.05rem !important; }
-      .msg-board { padding: 8px 10px; }
-      .msg-ticker { font-size: 14px; }
+      .msg-line { padding: 12px; }
+      .msg-text { font-size: 17px; }
+      .msg-empty { font-size: 16px; }
+      .msg-card-text { font-size: 17px; }
+      .msg-who { font-size: 15px; }
     }
     @media print {
       .msg-board { display: none !important; }
@@ -862,7 +860,6 @@
 
     <!-- 지부간부 메시지 -->
     <div class="msg-board" id="msgBoard" role="button" tabindex="0" onclick="openMessages()" onkeydown="if(event.key==='Enter')openMessages()">
-      <div class="msg-board-head"><span>📢 지부간부 메시지</span><span class="msg-more">자세히 보기 ›</span></div>
       <div id="msgLines"><div class="msg-empty">불러오는 중...</div></div>
     </div>
 
@@ -1024,7 +1021,7 @@
   <div class="modal-overlay" id="msgModal" onclick="if(event.target===this) closeMessages()">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>📢 지부간부 메시지</h3>
+        <h3>지부간부 메시지</h3>
         <button class="modal-close" onclick="closeMessages()" title="닫기">×</button>
       </div>
       <div class="modal-body">
@@ -2101,34 +2098,14 @@
       const msgs = state.messages || {};
       const list = MSG_ROLES.filter(r => msgs[r.key] && msgs[r.key].text);
       if (!list.length) {
-        box.innerHTML = `<div class="msg-empty">등록된 메시지가 없습니다.${auth ? " 눌러서 작성하세요." : ""}</div>`;
+        box.innerHTML = `<div class="msg-empty"><span>지부간부 메시지가 없습니다.${auth ? " 눌러서 작성하세요." : ""}</span><span class="msg-chev">›</span></div>`;
         return;
       }
       box.innerHTML = list.map(r => {
         const t = escapeHtml(msgs[r.key].text.replace(/\s*\n+\s*/g, " "));
-        return `<div class="msg-line">${msgIcon(r)}
-          <div class="msg-ticker"><span class="msg-track"><span>${t}</span><span aria-hidden="true">${t}</span></span></div></div>`;
+        return `<div class="msg-line">${msgIcon(r)}<div class="msg-text">${t}</div><span class="msg-chev">›</span></div>`;
       }).join("");
-      layoutTickers();
     }
-
-    // 모바일에서 메시지가 칸보다 길면 가로로 흐르게
-    function layoutTickers() {
-      const mobile = window.innerWidth <= 768;
-      document.querySelectorAll("#msgLines .msg-ticker").forEach(tk => {
-        tk.classList.remove("scroll");
-        const first = tk.querySelector(".msg-track span");
-        const overflow = first.scrollWidth > tk.clientWidth + 1;
-        if (mobile && overflow) {
-          tk.classList.add("scroll");
-          const shift = tk.querySelector(".msg-track span + span").offsetLeft;  // 한 바퀴 이동 거리
-          tk.style.setProperty("--dist", `-${shift}px`);
-          tk.style.setProperty("--dur", `${Math.max(6, shift / 45)}s`);
-        }
-      });
-    }
-    let tickerTimer = null;
-    window.addEventListener("resize", () => { clearTimeout(tickerTimer); tickerTimer = setTimeout(layoutTickers, 200); });
 
     function openMessages() {
       const msgs = (state && state.messages) || {};
