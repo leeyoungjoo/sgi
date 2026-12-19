@@ -923,9 +923,9 @@
     </div>
 
     <!-- 회우 섹션 -->
-    <div id="section-newMembers" style="display:none;">
-      <div class="section-header">
-        <div class="section-title">회우 명단</div>
+    <div id="section-newMembers">
+      <div class="section-header" style="margin-top:26px;">
+        <div class="section-title">3. 회우 명단</div>
       </div>
       <div id="container-newMembers"></div>
     </div>
@@ -1847,7 +1847,7 @@
     function addRow(key, grpId) {
       const isYouth = key === "youth";
       const dist = isYouth
-        ? (currentDistrict === "전체" || currentDistrict === "신입회원" ? (DISTRICTS[0] || "") : currentDistrict)
+        ? (currentDistrict === "전체" ? (DISTRICTS[0] || "") : currentDistrict)
         : (grpId || (currentDistrict === "전체" ? (DISTRICTS[0] || "") : currentDistrict));
       const dept = isYouth
         ? (grpId || "남자부")
@@ -1960,7 +1960,9 @@
         container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <b>⚙ 지부 설정</b>에서 지구를 추가하세요.</div>`;
         return;
       }
-      container.innerHTML = DISTRICTS.map(dist => {
+      // 전체 탭: 모든 지구 / 지구 탭: 그 지구의 회우만
+      const dists = currentDistrict === "전체" || !DISTRICTS.includes(currentDistrict) ? DISTRICTS : [currentDistrict];
+      container.innerHTML = dists.map(dist => {
         const rows = state.newMembers
           .map((m, idx) => ({ m, idx }))
           .filter(({ m }) => {
@@ -2062,19 +2064,13 @@
       const regEl = document.getElementById("section-regular");
       const nmEl = document.getElementById("section-newMembers");
 
-      if (currentDistrict === "신입회원") {
-        dashEl.style.display = "none";
-        regEl.style.display = "none";
-        nmEl.style.display = "block";
-        renderNewMembers();
-      } else {
-        dashEl.style.display = "grid";
-        regEl.style.display = "block";
-        nmEl.style.display = "none";
-        renderDashboard();
-        renderDistrictTables("fourBu");
-        renderDistrictTables("youth");
-      }
+      dashEl.style.display = "grid";
+      regEl.style.display = "block";
+      nmEl.style.display = "block";
+      renderDashboard();
+      renderDistrictTables("fourBu");
+      renderDistrictTables("youth");
+      renderNewMembers();  // 회우 명단은 항상 맨 아래에
       renderMessages();
       updateSyncStatus();
     }
@@ -2084,12 +2080,9 @@
         document.querySelectorAll("#deptFilterBar .dept-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentDept = btn.dataset.dept;
-        if (currentDistrict === "신입회원") {
-          renderNewMembers();
-        } else {
-          renderDistrictTables("fourBu");
-          renderDistrictTables("youth");
-        }
+        renderDistrictTables("fourBu");
+        renderDistrictTables("youth");
+        renderNewMembers();
       });
     });
 
@@ -2189,11 +2182,11 @@
 
     function renderTabs() {
       DISTRICTS = (state.config && Array.isArray(state.config.districts)) ? state.config.districts.filter(Boolean) : [];
-      if (currentDistrict !== "전체" && currentDistrict !== "신입회원" && !DISTRICTS.includes(currentDistrict)) currentDistrict = "전체";
-      const tabs = ["전체", ...DISTRICTS, "신입회원"];
+      if (currentDistrict !== "전체" && !DISTRICTS.includes(currentDistrict)) currentDistrict = "전체";
+      const tabs = ["전체", ...DISTRICTS];
       const el = document.getElementById("districtTabs");
       el.innerHTML = tabs.map(d =>
-        `<button class="tab-btn${d === currentDistrict ? " active" : ""}" data-district="${escapeHtml(d)}">${escapeHtml(d === "신입회원" ? "회우" : d)}</button>`
+        `<button class="tab-btn${d === currentDistrict ? " active" : ""}" data-district="${escapeHtml(d)}">${escapeHtml(d)}</button>`
       ).join("");
       el.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -2235,12 +2228,9 @@
     function runSearch() {
       searchType = document.getElementById("searchType").value;
       searchQuery = document.getElementById("searchInput").value;
-      if (currentDistrict === "신입회원") {
-        renderNewMembers();
-      } else {
-        renderDistrictTables("fourBu");
-        renderDistrictTables("youth");
-      }
+      renderDistrictTables("fourBu");
+      renderDistrictTables("youth");
+      renderNewMembers();
     }
 
     document.getElementById("searchType").addEventListener("change", () => {
