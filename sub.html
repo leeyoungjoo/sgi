@@ -1987,12 +1987,12 @@
               <tr draggable="true" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
                 <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                 <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
+                <td class="col-group"><input type="text" value="${m.group || ''}" onchange="updateNewMemberField(${idx}, 'group', this.value)" /></td>
                 <td class="col-dept">
                   <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateNewMemberField(${idx}, 'dept', this.value)">
                     ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                   </select>
                 </td>
-                <td class="col-group"><input type="text" value="${m.group || ''}" onchange="updateNewMemberField(${idx}, 'group', this.value)" /></td>
                 <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${getActPray(m) ? `<span class="print-actpray"> (${getActPray(m)})</span>` : ''}</td>
                 <td class="col-cnt"><input type="number" min="0" style="width:52px;font-weight:800;color:#1a4d8f;" value="${m.count !== undefined ? m.count : 0}" onchange="updateNewMemberField(${idx}, 'count', Number(this.value))" /></td>
                 <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteNewMemberRow(${idx})">×</button></td>
@@ -2014,8 +2014,8 @@
                   <tr>
                     <th class="drag-col" style="width:32px;">이동</th>
                     <th class="col-no" style="width:48px;">연번</th>
-                    <th class="col-dept" style="width:94px;">부서</th>
                     <th class="col-group" style="width:80px;">반</th>
+                    <th class="col-dept" style="width:94px;">부서</th>
                     <th class="col-name" style="width:100px;">이름<span class="print-actpray"> (활동자 / 기원자)</span></th>
                     <th class="col-cnt" style="width:70px;">참석</th>
                     <th class="del-col col-del" style="width:44px;">삭제</th>
