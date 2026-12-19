@@ -216,6 +216,9 @@
     .group-select { width: 100%; border: 1px solid transparent; background: transparent; text-align: center; text-align-last: center; padding: 4px 2px; font-family: inherit; color: var(--text); border-radius: 4px; cursor: pointer; }
     .group-select:focus { outline: none; border-color: #2563eb; background: #fff; }
     .btn-share { background: #0ea5e9; color: #fff; display: none; }
+    .share-opt { width: 100%; padding: 13px; font-size: 1rem; border-radius: 10px; }
+    .share-kakao { background: #FEE500; color: #191919; }
+    .share-etc { background: #f1f5f9; color: #334155; }
     /* 테이블 이름 · 참석횟수 글자 크게 */
     .name-link { font-size: 1.08rem; }
     /* 연번 · 반 · 부서는 작게 (같은 크기) */
@@ -1100,6 +1103,19 @@
         <p class="help" id="msgLoginNote">로그인하면 지부장·지부여성부장 메시지를 입력할 수 있습니다.</p>
       </div>
       <div class="modal-footer" id="msgFooter"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="shareModal" onclick="if(event.target===this) closeShare()">
+    <div class="modal-box" style="max-width:360px;">
+      <div class="modal-header">
+        <h3>공유하기</h3>
+        <button class="modal-close" onclick="closeShare()" title="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <button class="btn share-opt share-kakao" onclick="shareKakao()">카카오톡으로 공유</button>
+        <button class="btn share-opt share-etc" onclick="shareOther()">다른 앱으로 공유 · 주소 복사</button>
+      </div>
     </div>
   </div>
 
@@ -2308,12 +2324,76 @@
       saveRoster();
     }
 
-    // 휴대폰: 지부 공유 (카카오톡·문자 등). 지원하지 않으면 주소 복사
-    async function shareBranch() {
+    /* ================= 공유 =================
+       카카오 공유: 카카오 개발자 사이트(developers.kakao.com)에서 앱을 만들고
+       [플랫폼 > Web]에 사이트 도메인 https://leeyoungjoo.github.io 를 등록한 뒤
+       [앱 키]의 "JavaScript 키"를 아래에 넣으면 켜집니다. (등록한 도메인에서만 동작하는 공개용 키)
+       비워 두면 휴대폰 기본 공유 창을 씁니다. */
+    const KAKAO_JS_KEY = "";
+    const KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";
+
+    function shareInfo() {
       const url = BRANCH && SHARE_PAGES.includes(BRANCH)
         ? new URL(`${BRANCH}.html`, location.href).href
         : location.href.split("#")[0];
       const title = BRANCH_NAME ? `${BRANCH_NAME} 창가청년지부 달성현황` : document.title;
+      const description = BRANCH_NAME
+        ? `${BRANCH_NAME} 4부 정규좌담회 · 청년부 도전 명단과 달성률을 확인합니다.`
+        : "지부별 4부 정규좌담회 · 청년부 도전 명단과 달성률을 확인합니다.";
+      return { url, title, description };
+    }
+
+    let kakaoReady = null;
+    function loadKakao() {
+      if (!KAKAO_JS_KEY) return Promise.resolve(false);
+      if (kakaoReady) return kakaoReady;
+      kakaoReady = new Promise(resolve => {
+        const sc = document.createElement("script");
+        sc.src = KAKAO_SDK;
+        sc.crossOrigin = "anonymous";
+        sc.onload = () => {
+          try { if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY); resolve(true); }
+          catch (e) { resolve(false); }
+        };
+        sc.onerror = () => resolve(false);
+        document.head.appendChild(sc);
+      });
+      return kakaoReady;
+    }
+    // 휴대폰이면 미리 불러 둠 (공유 버튼을 누르자마자 카카오톡이 열리도록)
+    if (KAKAO_JS_KEY && window.matchMedia("(max-width: 768px)").matches) window.addEventListener("load", loadKakao);
+
+    async function shareBranch() {
+      if (KAKAO_JS_KEY) {
+        document.getElementById("shareModal").classList.add("show");
+        loadKakao();
+        return;
+      }
+      shareOther();
+    }
+    function closeShare() { document.getElementById("shareModal").classList.remove("show"); }
+
+    async function shareKakao() {
+      const ok = await loadKakao();
+      if (!ok) { showToast("카카오톡 공유를 불러오지 못했습니다."); shareOther(); return; }
+      const { url, title, description } = shareInfo();
+      const link = { mobileWebUrl: url, webUrl: url };
+      try {
+        window.Kakao.Share.sendDefault({
+          objectType: "feed",
+          content: { title, description, imageUrl: new URL("og-image.png", location.href).href, imageWidth: 1200, imageHeight: 630, link },
+          buttons: [{ title: "명단 보기", link }]
+        });
+        closeShare();
+      } catch (e) {
+        showToast("카카오톡 공유에 실패했습니다.");
+      }
+    }
+
+    // 카카오톡 외 앱(문자 등)으로 공유. 공유 창을 지원하지 않으면 주소 복사
+    async function shareOther() {
+      closeShare();
+      const { url, title } = shareInfo();
       if (navigator.share) {
         try { await navigator.share({ title, url }); } catch (e) {}
         return;

@@ -78,3 +78,11 @@ update public.rosters r set data = h.data, version = r.version + 1, updated_at =
 ## 지부 공유 주소
 
 `ido.html`, `ara.html` 처럼 지부 코드 이름의 페이지는 SNS 공유용입니다. 공유하면 "○○지부 창가청년지부 달성현황" 미리보기가 나오고, 열면 바로 해당 지부 명단으로 이동합니다. 지부 명단을 열면 주소창도 이 주소로 바뀌어서, 주소를 그대로 복사해 공유하면 됩니다.
+
+## 카카오톡 공유 켜기
+
+1. [카카오 개발자 사이트](https://developers.kakao.com) 로그인 → **내 애플리케이션 → 애플리케이션 추가하기** (앱 이름 예: 창가청년지부 달성현황)
+2. 만든 앱 → **앱 설정 → 플랫폼 → Web 플랫폼 등록** → 사이트 도메인에 `https://leeyoungjoo.github.io` 입력
+3. **앱 설정 → 앱 키**의 **JavaScript 키**를 복사해서 `sub.html`의 `const KAKAO_JS_KEY = "";` 따옴표 안에 넣고 저장
+
+JavaScript 키는 등록한 도메인에서만 동작하는 공개용 키라 저장소에 넣어도 됩니다. 키가 비어 있으면 공유 버튼은 휴대폰 기본 공유 창을 씁니다.
