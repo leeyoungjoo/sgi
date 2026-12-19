@@ -305,6 +305,14 @@
     }
     tbody tr:nth-child(even) { background: #f9fafb; }
     tbody tr:hover { background: #eff6ff; }
+    /* 휴대폰 순서 이동: 누르는 중(연한 표시) → 2초 뒤 이동 가능(주황 테두리) */
+    .drag-handle { -webkit-touch-callout: none; -webkit-user-select: none; }
+    tbody tr.drag-hold > td { background: #fff7ed !important; transition: background 2s; }
+    tbody tr.drag-ready { outline: 3px solid #f97316; outline-offset: -3px; }
+    tbody tr.drag-ready > td { background: #ffedd5 !important; border-top: 2px solid #f97316 !important; border-bottom: 2px solid #f97316 !important; }
+    tbody tr.drag-ready > td:first-child { border-left: 3px solid #f97316 !important; }
+    tbody tr.drag-ready > td:last-child, tbody tr.drag-ready > td.col-cnt { border-right: 3px solid #f97316 !important; }
+    tbody tr.drag-ready .drag-handle { color: #ea580c; }
     tbody tr.dragging {
       opacity: 0.45;
       background: #dbeafe !important;
@@ -2306,25 +2314,45 @@
       saveRoster();
     }
 
-    // 휴대폰: ⋮⋮ 핸들을 손가락으로 끌어 순서 변경 (같은 지구·부서 안에서)
+    // 휴대폰: ⋮⋮ 핸들을 2초 이상 누르고 있으면 이동 가능 상태(주황 테두리)가 되고, 그대로 끌어서 순서 변경 (같은 지구·부서 안에서)
+    const TOUCH_HOLD_MS = 2000;
     function attachTouchDrag(tbody, key) {
       tbody.querySelectorAll(".drag-handle").forEach(handle => {
         const tr = handle.closest("tr");
-        let target = null, isTop = false;
+        let target = null, isTop = false, ready = false, timer = null, startY = 0;
+        const reset = () => {
+          clearTimeout(timer);
+          timer = null;
+          ready = false;
+          target = null;
+          clearDragStyles(tbody);
+          tr.classList.remove("drag-hold", "drag-ready");
+        };
         handle.addEventListener("touchstart", e => {
           e.preventDefault();
-          tr.classList.add("dragging");
+          startY = e.touches[0].clientY;
+          tr.classList.add("drag-hold");
+          timer = setTimeout(() => {
+            ready = true;
+            tr.classList.remove("drag-hold");
+            tr.classList.add("drag-ready");
+            if (navigator.vibrate) navigator.vibrate(40);
+          }, TOUCH_HOLD_MS);
         }, { passive: false });
         handle.addEventListener("touchmove", e => {
           e.preventDefault();
           const t = e.touches[0];
+          if (!ready) {
+            // 2초가 되기 전에 손가락을 움직이면 취소
+            if (Math.abs(t.clientY - startY) > 12) reset();
+            return;
+          }
           // 화면 위/아래 끝에 가까우면 자동으로 스크롤
           if (t.clientY > window.innerHeight - 60) window.scrollBy(0, 14);
           else if (t.clientY < 60) window.scrollBy(0, -14);
           const el = document.elementFromPoint(t.clientX, t.clientY);
           const over = el && el.closest("tr[data-idx]");
           clearDragStyles(tbody);
-          tr.classList.add("dragging");
           target = null;
           if (over && over.parentElement === tbody && over !== tr) {
             const r = over.getBoundingClientRect();
@@ -2333,21 +2361,19 @@
             target = over;
           }
         }, { passive: false });
-        const end = () => {
-          clearDragStyles(tbody);
-          tr.classList.remove("dragging");
-          if (!target) return;
-          const src = parseInt(tr.dataset.idx, 10), dst = parseInt(target.dataset.idx, 10);
-          target = null;
-          let insertIdx = isTop ? dst : dst + 1;
+        handle.addEventListener("touchend", () => {
+          const dstRow = ready ? target : null, top = isTop;
+          reset();
+          if (!dstRow) return;
+          const src = parseInt(tr.dataset.idx, 10), dst = parseInt(dstRow.dataset.idx, 10);
+          let insertIdx = top ? dst : dst + 1;
           const [moved] = state[key].splice(src, 1);
           if (src < insertIdx) insertIdx--;
           state[key].splice(insertIdx, 0, moved);
           renderAll();
           showToast("행 순서가 변경되었습니다.");
-        };
-        handle.addEventListener("touchend", end);
-        handle.addEventListener("touchcancel", () => { target = null; end(); });
+        });
+        handle.addEventListener("touchcancel", reset);
       });
     }
 
