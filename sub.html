@@ -140,6 +140,9 @@
     .btn-add { background: #10b981; color: #fff; }
     .btn-add.locked { background: #cbd5e1; color: #64748b; }
     /* 로그인 전(보기 전용) */
+    .ro-badge { margin-right: auto; align-self: center; display: inline-flex; align-items: center; gap: 4px;
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
     .login-note { display: none; margin: -4px 0 12px; font-size: 13px; color: #64748b; text-align: center; }
     body.readonly .login-note { display: block; }
     @media print { .login-note { display: none !important; } }
@@ -2030,7 +2033,7 @@
       const ro = !auth;
       document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select").forEach(el => { el.disabled = ro; });
       document.getElementById("memberFooter").innerHTML = ro
-        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">로그인하면 수정할 수 있어요</span>
+        ? `<span class="ro-badge">🔒 로그인하면 수정할 수 있어요</span>
            <button class="btn btn-cancel-modal" onclick="closeModal()">닫기</button>`
         : `<button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
            <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
