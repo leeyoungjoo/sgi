@@ -314,6 +314,8 @@
     tbody tr.drag-ready > td:last-child { border-right: 1px solid #f97316 !important; }
     @media (max-width: 768px) { tbody tr.drag-ready > td.col-cnt { border-right: 1px solid #f97316 !important; } }
     tbody tr.drag-ready .drag-handle { color: #ea580c; }
+    tbody tr.row-moved > td { background: #ffedd5 !important; }
+    @media print { tbody tr.row-moved > td { background: transparent !important; } }
     tbody tr.dragging {
       opacity: 0.45;
       background: #dbeafe !important;
@@ -1144,6 +1146,12 @@
     let dragSrcDist = null;
     let dragSrcIdx = null;
     let allowDrag = false;
+    // 순서를 옮긴 행: 저장할 때까지 주황 배경으로 표시 (저장하거나 서버 명단을 다시 불러오면 지움)
+    let movedRows = new WeakSet();
+    function clearMovedRows() {
+      movedRows = new WeakSet();
+      document.querySelectorAll("tr.row-moved").forEach(r => r.classList.remove("row-moved"));
+    }
 
 
     function printPage() {
@@ -1401,6 +1409,7 @@
     const SHARE_PAGES = ["ara", "ido", "seogwangyang", "ildo", "jungang", "donggwangyang", "samhwa", "jocheon", "gujwa"];
 
     function applyRemote(r) {
+      movedRows = new WeakSet();
       state = r.data;
       renderTabs();
       remoteVersion = r.version;
@@ -1470,6 +1479,7 @@
         savedJson = JSON.stringify(state);
         saving = false;
         updateSyncStatus();
+        clearMovedRows();
         showToast("저장되었습니다.");
       } catch (err) {
         saving = false;
@@ -1738,7 +1748,7 @@
               `).join("");
 
               return `
-                <tr draggable="true" data-key="${key}" data-dist="${grp.id}" data-idx="${idx}" onclick="onRowClick(event, '${key}', ${idx})">
+                <tr draggable="true" class="${movedRows.has(m) ? "row-moved" : ""}" data-key="${key}" data-dist="${grp.id}" data-idx="${idx}" onclick="onRowClick(event, '${key}', ${idx})">
                   <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                   <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
                   <td class="col-group">${groupCell(m, key, idx)}</td>
@@ -1869,6 +1879,7 @@
           const [movedItem] = state[key].splice(dragSrcIdx, 1);
           if (dragSrcIdx < insertIdx) insertIdx--;
           state[key].splice(insertIdx, 0, movedItem);
+          movedRows.add(movedItem);
 
           dragSrcKey = null;
           dragSrcDist = null;
@@ -2039,7 +2050,7 @@
         const bodyHtml = rows.length === 0
           ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
           : rows.map(({ m, idx }, viewIdx) => `
-              <tr draggable="true" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
+              <tr draggable="true" class="${movedRows.has(m) ? "row-moved" : ""}" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
                 <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                 <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
                 <td class="col-group">${groupCell(m, "newMembers", idx)}</td>
@@ -2408,6 +2419,7 @@
           const [moved] = state[key].splice(src, 1);
           if (src < insertIdx) insertIdx--;
           state[key].splice(insertIdx, 0, moved);
+          movedRows.add(moved);
           renderAll();
           showToast("행 순서가 변경되었습니다.");
         });
