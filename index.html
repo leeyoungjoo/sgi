@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>동제주권 창가청년지부 달성현황</title>
+  <title>창가청년지부 달성현황</title>
   <meta name="description" content="동제주권 9개 지부의 창가청년지부 도전 현황과 달성률을 한눈에 봅니다.">
   <meta name="theme-color" content="#1a4d8f">
 
@@ -11,11 +11,10 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest" id="manifestLink">
+  <script src="app-manifest.js"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="달성현황" id="appTitleMeta">
 
   <!-- SNS 공유 (카카오톡·페이스북·밴드 등은 og, X(트위터)는 twitter 태그를 읽음) -->
   <meta property="og:type" content="website">
@@ -379,10 +378,21 @@
     const IS_STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (IS_STANDALONE) document.documentElement.classList.add("standalone");
 
+    let installWaiters = [];
     window.addEventListener("beforeinstallprompt", e => {
       e.preventDefault();
       deferredInstall = e;
+      installWaiters.forEach(fn => fn(e));
+      installWaiters = [];
     });
+    // 브라우저가 설치 준비를 아직 못 끝냈으면 잠깐 기다림 (PC 크롬·엣지는 페이지를 연 직후 몇 초 걸릴 수 있음)
+    function waitInstallPrompt(ms) {
+      if (deferredInstall) return Promise.resolve(deferredInstall);
+      return new Promise(resolve => {
+        const t = setTimeout(() => resolve(null), ms);
+        installWaiters.push(e => { clearTimeout(t); resolve(e); });
+      });
+    }
     window.addEventListener("appinstalled", () => {
       deferredInstall = null;
       document.documentElement.classList.add("standalone");
@@ -409,8 +419,13 @@
     }
 
     async function installApp() {
-      if (deferredInstall) {
-        const e = deferredInstall;
+      // 크롬·엣지·삼성 인터넷: 설치 창을 바로 띄움 (지금 보고 있는 주소 그대로 저장)
+      let e = deferredInstall;
+      if (!e && !IN_APP && !IS_IOS) {
+        showToast("설치 준비 중...");
+        e = await waitInstallPrompt(2500);  // 클릭 후 5초 안에 설치 창을 띄워야 해서 2.5초까지만 기다림
+      }
+      if (e) {
         deferredInstall = null;
         e.prompt();
         try {
@@ -419,7 +434,7 @@
         } catch (err) {}
         return;
       }
-      const name = "<b>동제주권 달성현황</b>";
+      const name = `<b>${window.APP_TITLE || "이 화면"}</b>`;
       if (IN_APP) {
         const canOpen = IS_KAKAO || IS_ANDROID;
         showInstallGuide(`

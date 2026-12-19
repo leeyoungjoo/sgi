@@ -12,11 +12,10 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest" id="manifestLink">
+  <script src="app-manifest.js"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="도전 명단" id="appTitleMeta">
 
   <!-- SNS 공유 (카카오톡·페이스북·밴드 등은 og, X(트위터)는 twitter 태그를 읽음) -->
   <meta property="og:type" content="website">
@@ -33,19 +32,6 @@
   <meta name="twitter:title" content="창가청년지부 도전 명단">
   <meta name="twitter:description" content="지부별 4부 정규좌담회 · 청년부 도전 명단과 달성률을 확인하고 입력합니다.">
   <meta name="twitter:image" content="https://leeyoungjoo.github.io/sgi/og-image.png">
-  <script>
-    // 지부별 홈 화면 바로가기: 이 지부 화면이 바로 열리도록 지부 전용 manifest 를 연결
-    (function () {
-      var BR = { ara: "아라지부", ido: "이도지부", seogwangyang: "서광양지부", ildo: "일도지부", jungang: "중앙지부",
-                 donggwangyang: "동광양지부", samhwa: "삼화지부", jocheon: "조천지부", gujwa: "구좌지부" };
-      var q = (new URLSearchParams(location.search).get("branch") || "").trim();
-      var code = BR[q] ? q : Object.keys(BR).filter(function (k) { return BR[k] === q; })[0];
-      if (code) {
-        document.getElementById("manifestLink").href = "manifests/" + code + ".webmanifest";
-        document.getElementById("appTitleMeta").content = BR[code] + " 명단";
-      }
-    })();
-  </script>
   <style>
     :root {
       --primary: #1a4d8f;
@@ -1041,10 +1027,21 @@
     const IS_STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     if (IS_STANDALONE) document.documentElement.classList.add("standalone");
 
+    let installWaiters = [];
     window.addEventListener("beforeinstallprompt", e => {
       e.preventDefault();
       deferredInstall = e;
+      installWaiters.forEach(fn => fn(e));
+      installWaiters = [];
     });
+    // 브라우저가 설치 준비를 아직 못 끝냈으면 잠깐 기다림 (PC 크롬·엣지는 페이지를 연 직후 몇 초 걸릴 수 있음)
+    function waitInstallPrompt(ms) {
+      if (deferredInstall) return Promise.resolve(deferredInstall);
+      return new Promise(resolve => {
+        const t = setTimeout(() => resolve(null), ms);
+        installWaiters.push(e => { clearTimeout(t); resolve(e); });
+      });
+    }
     window.addEventListener("appinstalled", () => {
       deferredInstall = null;
       document.documentElement.classList.add("standalone");
@@ -1071,8 +1068,13 @@
     }
 
     async function installApp() {
-      if (deferredInstall) {
-        const e = deferredInstall;
+      // 크롬·엣지·삼성 인터넷: 설치 창을 바로 띄움 (지금 보고 있는 주소 그대로 저장)
+      let e = deferredInstall;
+      if (!e && !IN_APP && !IS_IOS) {
+        showToast("설치 준비 중...");
+        e = await waitInstallPrompt(2500);  // 클릭 후 5초 안에 설치 창을 띄워야 해서 2.5초까지만 기다림
+      }
+      if (e) {
         deferredInstall = null;
         e.prompt();
         try {
@@ -1081,7 +1083,7 @@
         } catch (err) {}
         return;
       }
-      const name = BRANCH_NAME ? `<b>${escapeHtml(BRANCH_NAME)}</b> 명단` : "이 화면";
+      const name = `<b>${window.APP_TITLE || "이 화면"}</b>`;
       if (IN_APP) {
         const canOpen = IS_KAKAO || IS_ANDROID;
         showInstallGuide(`
@@ -1231,7 +1233,7 @@
       BRANCH = code;
       BRANCH_NAME = name;
       document.getElementById("pageTitle").textContent = `${name} 창가청년지부 도전 명단`;
-      document.title = `${name} 창가청년지부 도전 명단`;
+      document.title = `${name} 달성현황`;
     }
 
     function applyRemote(r) {

@@ -63,7 +63,7 @@ update public.rosters r set data = h.data, version = r.version + 1, updated_at =
 
 - `favicon.ico`, `icons/` : 파비콘과 홈 화면 아이콘 (원본 `icons/icon.svg`)
 - `og-image.png` : 카카오톡·SNS 공유 미리보기 이미지 (1200×630)
-- `manifest.webmanifest` : 전체 현황(index.html) 앱 정보 / `manifests/{지부코드}.webmanifest` : 지부별 앱 정보
+- `app-manifest.js` : 홈 화면 앱 정보. 지금 보고 있는 주소를 그대로 시작 주소로 쓰고, 이름은 메인 "창가청년지부 달성현황" / 지부 "○○지부 달성현황"
 - `sw.js` : 홈 화면 앱용 서비스워커 (항상 최신 내용을 먼저 받고, 오프라인일 때만 저장본 사용)
 
 카카오톡은 공유 미리보기를 캐시합니다. 이미지·설명을 바꾼 뒤 예전 미리보기가 나오면 카카오 개발자 사이트의 *공유 디버거*에서 캐시를 초기화하세요.
