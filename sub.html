@@ -140,9 +140,6 @@
     .btn-add { background: #10b981; color: #fff; }
     .btn-add.locked { background: #cbd5e1; color: #64748b; }
     /* 로그인 전(보기 전용) */
-    .login-note { display: none; margin: -6px 0 12px; font-size: 13px; color: #64748b; }
-    body.readonly .login-note { display: block; }
-    @media print { .login-note { display: none !important; } }
     body.readonly #btnSave, body.readonly .btn-reset, body.readonly .action-bar .btn-config,
     body.readonly .btn-add, body.readonly .del-col, body.readonly .drag-col { display: none !important; }
     body.readonly td input:disabled, body.readonly td select:disabled {
@@ -921,8 +918,6 @@
         <button class="btn btn-gh-save" id="btnSave" onclick="saveRoster()">저장</button>
       </div>
     </div>
-
-    <p class="login-note">🔒 로그인하면 문서를 수정할 수 있습니다.</p>
 
     <!-- 지부간부 메시지 -->
     <div class="msg-board" id="msgBoard" role="button" tabindex="0" onclick="openMessages()" onkeydown="if(event.key==='Enter')openMessages()">
