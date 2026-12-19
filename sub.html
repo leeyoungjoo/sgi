@@ -138,6 +138,7 @@
     }
     .btn:hover { opacity: 0.88; }
     .btn-add { background: #10b981; color: #fff; }
+    .btn-add.locked { background: #cbd5e1; color: #64748b; }
     .btn-reset { background: #ef4444; color: #fff; }
     .btn-gh-save { background: #16a34a; color: #fff; }
     .btn-gh-save.dirty { background: #dc2626; }
@@ -1777,7 +1778,7 @@
               <span>${grp.title}</span>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="count-badge">${rows.length}명</span>
-                <button class="btn btn-add" style="padding:4px 10px;font-size:0.78rem;" onclick="addRow('${key}', '${grp.id}')">+ 행 추가</button>
+                <button class="btn btn-add${configComplete() ? "" : " locked"}" style="padding:4px 10px;font-size:0.78rem;" title="${configComplete() ? "" : "지부 설정(지구·지구별 반)을 먼저 완료하세요"}" onclick="addRow('${key}', '${grp.id}')">+ 행 추가</button>
               </div>
             </div>
             <div class="table-wrap">
@@ -1911,7 +1912,24 @@
       renderAll();
     }
 
+    /* 지부 설정 완료 = 지구가 있고, 모든 지구에 반 이름이 등록됨. 완료 전에는 행 추가 불가 */
+    function configComplete() {
+      const g = (state.config && state.config.groups) || {};
+      return DISTRICTS.length > 0 && DISTRICTS.every(d => Array.isArray(g[d]) && g[d].length > 0);
+    }
+    function requireConfig() {
+      if (configComplete()) return true;
+      const g = (state.config && state.config.groups) || {};
+      const missing = DISTRICTS.filter(d => !(Array.isArray(g[d]) && g[d].length));
+      alert(DISTRICTS.length
+        ? `지부 설정을 먼저 완료해 주세요.\n반 이름이 등록되지 않은 지구: ${missing.map(d => d + "지구").join(", ")}`
+        : "지부 설정을 먼저 완료해 주세요.\n지구 목록과 지구별 반 이름을 등록해야 행을 추가할 수 있습니다.");
+      openConfig();
+      return false;
+    }
+
     function addRow(key, grpId) {
+      if (!requireConfig()) return;
       const isYouth = key === "youth";
       const dist = isYouth
         ? (currentDistrict === "전체" ? (DISTRICTS[0] || "") : currentDistrict)
@@ -2071,7 +2089,7 @@
               <span>${dist}지구</span>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="count-badge">${rows.length}명</span>
-                <button class="btn btn-add" style="padding:4px 10px;font-size:0.75rem;" onclick="addNewMemberRow('${dist}')">+ 회우 행 추가</button>
+                <button class="btn btn-add${configComplete() ? "" : " locked"}" style="padding:4px 10px;font-size:0.75rem;" title="${configComplete() ? "" : "지부 설정(지구·지구별 반)을 먼저 완료하세요"}" onclick="addNewMemberRow('${dist}')">+ 회우 행 추가</button>
               </div>
             </div>
             <div class="table-wrap">
@@ -2107,6 +2125,7 @@
     }
 
     function addNewMemberRow(dist) {
+      if (!requireConfig()) return;
       const targetDist = dist || DISTRICTS[0] || "";
       state.newMembers.push({
         district: targetDist,
