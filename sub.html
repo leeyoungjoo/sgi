@@ -231,6 +231,10 @@
     }
 
     /* Section & District Sub-table */
+    .nm-toggle { border: 1px solid #d5dde8; background: #fff; color: #475569; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background .15s; }
+    .nm-toggle:hover { background: #f1f5f9; }
+    #section-newMembers.collapsed #container-newMembers { display: none; }
+    @media print { .nm-toggle { display: none !important; } }
     .section-header {
       display: flex;
       justify-content: space-between;
@@ -924,8 +928,9 @@
 
     <!-- 회우 섹션 -->
     <div id="section-newMembers">
-      <div class="section-header" style="margin-top:26px;">
+      <div class="section-header" style="margin-top:26px;justify-content:flex-start;gap:10px;">
         <div class="section-title">3. 회우 명단</div>
+        <button type="button" class="nm-toggle" id="nmToggle" onclick="toggleNewMembers()" aria-controls="container-newMembers" aria-expanded="true">숨기기 ▲</button>
       </div>
       <div id="container-newMembers"></div>
     </div>
@@ -2058,6 +2063,20 @@
         updateSyncStatus();
       }
     }
+
+    // 회우 명단 보이기/숨기기 (이 기기에 기억)
+    function applyNewMembersToggle() {
+      const hidden = localStorage.getItem("nmHidden") === "1";
+      document.getElementById("section-newMembers").classList.toggle("collapsed", hidden);
+      const btn = document.getElementById("nmToggle");
+      btn.textContent = hidden ? "보이기 ▼" : "숨기기 ▲";
+      btn.setAttribute("aria-expanded", String(!hidden));
+    }
+    function toggleNewMembers() {
+      localStorage.setItem("nmHidden", localStorage.getItem("nmHidden") === "1" ? "0" : "1");
+      applyNewMembersToggle();
+    }
+    applyNewMembersToggle();
 
     function renderAll() {
       const dashEl = document.getElementById("dashboard");
