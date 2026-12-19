@@ -139,6 +139,17 @@
     .btn:hover { opacity: 0.88; }
     .btn-add { background: #10b981; color: #fff; }
     .btn-add.locked { background: #cbd5e1; color: #64748b; }
+    /* 로그인 전(보기 전용) */
+    body.readonly #btnSave, body.readonly .btn-reset, body.readonly .action-bar .btn-config,
+    body.readonly .btn-add, body.readonly .del-col, body.readonly .drag-col { display: none !important; }
+    body.readonly td input:disabled, body.readonly td select:disabled {
+      opacity: 1; -webkit-text-fill-color: currentColor; background: transparent !important; border-color: transparent !important;
+      cursor: default; -webkit-appearance: none; appearance: none; background-image: none; }
+    body.readonly td input.slot-input.filled:disabled { background: #dbeafe !important; }
+    body.readonly td input:not(.slot-input):disabled, body.readonly td select.group-select:disabled { color: var(--text); }
+    body.readonly td input.slot-input:disabled { color: #1e40af; }
+    .modal-footer .btn { white-space: nowrap; }
+    #memberModal .modal-body input:disabled, #memberModal .modal-body select:disabled { background: #f8fafc; color: #1f2937; -webkit-text-fill-color: #1f2937; opacity: 1; }
     .btn-reset { background: #ef4444; color: #fff; }
     .btn-gh-save { background: #16a34a; color: #fff; }
     .btn-gh-save.dirty { background: #dc2626; }
@@ -509,6 +520,11 @@
       th.col-name, td.col-name { width: 29% !important; }
       th.col-cnt, td.col-cnt { width: 14% !important; }
       th.drag-col { font-size: 0 !important; }
+      body.readonly th.col-no, body.readonly td.col-no { width: 13% !important; }
+      body.readonly th.col-group, body.readonly td.col-group { width: 20% !important; }
+      body.readonly th.col-dept, body.readonly td.col-dept { width: 22% !important; }
+      body.readonly th.col-name, body.readonly td.col-name { width: 30% !important; }
+      body.readonly th.col-cnt, body.readonly td.col-cnt { width: 15% !important; }
       .drag-handle { font-size: 1.15rem; padding: 6px 4px; }
       .group-select { -webkit-appearance: none; appearance: none; background-image: none; padding: 3px 0 !important; }
 
@@ -1013,7 +1029,7 @@
           <input type="text" id="mMonths" placeholder="예: 26.01, 26.02, 26.03">
         </div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" id="memberFooter">
         <button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
         <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
         <button class="btn btn-save-modal" onclick="saveModal()">저장</button>
@@ -1316,6 +1332,7 @@
     let savedJson = null;     // 마지막으로 서버와 일치했던 state 의 JSON
     let saving = false;
     let auth = loadAuth();
+    document.body.classList.toggle("readonly", !auth);
 
     function loadAuth() {
       try {
@@ -1379,7 +1396,14 @@
     function updateLoginButton() {
       const b = document.getElementById("btnLogin");
       b.textContent = auth ? "로그아웃" : "로그인";
-      b.title = auth ? `${auth.user} 로그인됨` : "저장하려면 로그인";
+      b.title = auth ? `${auth.user} 로그인됨` : "편집하려면 로그인";
+      // 로그인 전: 보기 전용 (저장·삭제·행 추가·행 이동·지부 설정 숨김, 표 입력칸 잠금)
+      document.body.classList.toggle("readonly", !auth);
+    }
+    function applyReadonly() {
+      const ro = !auth;
+      document.querySelectorAll("#section-regular input, #section-regular select, #section-newMembers input, #section-newMembers select")
+        .forEach(el => { el.disabled = ro; });
     }
 
     function updateSyncStatus() {
@@ -1529,6 +1553,7 @@
         const thenSave = pendingSaveAfterLogin;
         const thenMsg = pendingMsgAfterLogin;
         closeLogin();
+        renderAll();  // 편집 기능 켜기
         pendingMsgAfterLogin = false;
         if (thenMsg) openMessages();
         updateSyncStatus();
@@ -1545,7 +1570,8 @@
       auth = null;
       localStorage.removeItem("rosterAuth");
       sessionStorage.removeItem("rosterAuth");
-      updateSyncStatus();
+      closeModal();
+      renderAll();  // 보기 전용으로
       if (!silent) showToast("로그아웃되었습니다.");
     }
 
@@ -1811,6 +1837,7 @@
         const tbody = document.getElementById(`tbody-${key}-${grp.id}`);
         if (tbody) { attachDragEvents(tbody, key, grp.id); attachTouchDrag(tbody, key); }
       });
+      applyReadonly();
     }
 
     function attachDragEvents(tbody, key, dist) {
@@ -1929,6 +1956,7 @@
     }
 
     function addRow(key, grpId) {
+      if (!auth) { openLogin(); return; }
       if (!requireConfig()) return;
       const isYouth = key === "youth";
       const dist = isYouth
@@ -1953,6 +1981,7 @@
     }
 
     function deleteRow(key, idx) {
+      if (!auth) { openLogin(); return; }
       if (confirm(`'${formatNameDept(state[key][idx])}' 항목을 삭제하시겠습니까?`)) {
         state[key].splice(idx, 1);
         renderAll();
@@ -1993,6 +2022,16 @@
         monthsGroup.style.display = "flex";
         monthsInput.value = (m.slots || []).map(s => (s || "").trim()).filter(Boolean).join(", ");
       }
+      // 로그인 전에는 보기만 가능
+      const ro = !auth;
+      document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select").forEach(el => { el.disabled = ro; });
+      document.getElementById("memberFooter").innerHTML = ro
+        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">로그인하면 수정할 수 있어요</span>
+           <button class="btn btn-cancel-modal" onclick="closeModal()">닫기</button>
+           <button class="btn btn-save-modal" onclick="closeModal(); openLogin();">로그인</button>`
+        : `<button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
+           <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
+           <button class="btn btn-save-modal" onclick="saveModal()">저장</button>`;
       document.getElementById("memberModal").classList.add("show");
     }
 
@@ -2003,6 +2042,7 @@
     }
 
     function saveModal() {
+      if (!auth) { openLogin(); return; }
       if (modalKey === null || modalIdx === null) return;
       const m = state[modalKey][modalIdx];
       const nameVal = document.getElementById("mName").value.trim();
@@ -2116,6 +2156,7 @@
         const tbody = document.getElementById(`tbody-newMembers-${dist}`);
         if (tbody) { attachDragEvents(tbody, "newMembers", dist); attachTouchDrag(tbody, "newMembers"); }
       });
+      applyReadonly();
     }
 
     function updateNewMemberField(idx, field, value) {
@@ -2125,6 +2166,7 @@
     }
 
     function addNewMemberRow(dist) {
+      if (!auth) { openLogin(); return; }
       if (!requireConfig()) return;
       const targetDist = dist || DISTRICTS[0] || "";
       state.newMembers.push({
@@ -2142,6 +2184,7 @@
     }
 
     function deleteNewMemberRow(idx) {
+      if (!auth) { openLogin(); return; }
       if (confirm(`'${state.newMembers[idx].name}' 항목을 삭제하시겠습니까?`)) {
         state.newMembers.splice(idx, 1);
         renderNewMembers();
@@ -2372,6 +2415,7 @@
 
     // 회원 팝업에서 삭제 (바로 서버에 저장)
     function deleteFromModal() {
+      if (!auth) { openLogin(); return; }
       if (modalKey === null || modalIdx === null) return;
       const m = state[modalKey][modalIdx];
       if (!confirm(`'${m.name}' 회원 정보를 삭제하시겠습니까?`)) return;
