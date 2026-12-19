@@ -202,11 +202,24 @@
     .msg-form select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; }
     .msg-count { font-size: 12px; color: #64748b; text-align: right; }
     .sync-bar.bottom { margin: 16px 0 0; }
-    #msgModal .modal-body { max-height: 70vh; overflow-y: auto; }
+    #msgModal .modal-body, #configModal .modal-body, #memberModal .modal-body { max-height: 70vh; overflow-y: auto; }
+    .print-only { display: none; }
+    @media print { .print-only { display: inline !important; } }
+    .form-row { display: flex; gap: 10px; }
+    .form-row > .form-group { flex: 1; min-width: 0; }
+    .form-group select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; color: var(--text); }
+    .modal-footer .btn-del-member { background: #fee2e2; color: #b91c1c; margin-right: auto; }
+    .cgroups { display: flex; flex-direction: column; gap: 8px; }
+    .cgroup-row { display: flex; align-items: center; gap: 8px; }
+    .cgroup-row span { flex: none; min-width: 64px; font-size: 0.88rem; font-weight: 700; color: #374151; }
+    .cgroup-row input { flex: 1; min-width: 0; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 0.92rem; font-family: inherit; }
+    .group-select { width: 100%; border: 1px solid transparent; background: transparent; text-align: center; text-align-last: center; padding: 4px 2px; font-family: inherit; color: var(--text); border-radius: 4px; cursor: pointer; }
+    .group-select:focus { outline: none; border-color: #2563eb; background: #fff; }
+    .btn-share { background: #0ea5e9; color: #fff; display: none; }
     /* 테이블 이름 · 참석횟수 글자 크게 */
     .name-link { font-size: 1.08rem; }
     /* 연번 · 반 · 부서는 작게 (같은 크기) */
-    td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.85rem; }
+    td.col-no, td.col-group input[type="text"], td.col-group select.group-select, td.col-dept select.dept-select { font-size: 0.85rem; }
     td.col-cnt { font-size: 1.1rem; }
     td.col-cnt input { font-size: 1.05rem; }
     .modal-body .help { font-size: 12px; color: #64748b; line-height: 1.5; margin: 0; }
@@ -378,12 +391,10 @@
     /* 모바일에서는 참석 달(1~10회), 드래그앤드롭 항목, 달성률 그래프 바 숨김 (숫자만 표시) + 셀 너비 최적화 */
     @media (max-width: 768px) {
       .slot-col,
-      .drag-col,
       .pct-bar,
       .bar-bg,
       .btn-reset,
       .btn-print,
-      .btn-add,
       .del-col,
       .col-pct {
         display: none !important;
@@ -478,11 +489,17 @@
         word-break: keep-all;
       }
       /* 모바일 열 너비 재배분 (총 100%): 연번/반/부서/이름/횟수 (달성률·삭제 열 숨김) */
-      th.col-no, td.col-no { width: 13% !important; }
-      th.col-group, td.col-group { width: 20% !important; }
-      th.col-dept, td.col-dept { width: 22% !important; }
-      th.col-name, td.col-name { width: 30% !important; }
-      th.col-cnt, td.col-cnt { width: 15% !important; }
+      th.drag-col, td.drag-col { width: 8% !important; padding: 0 !important; }
+      th.col-no, td.col-no { width: 10% !important; }
+      th.col-group, td.col-group { width: 19% !important; }
+      th.col-dept, td.col-dept { width: 20% !important; }
+      th.col-name, td.col-name { width: 29% !important; }
+      th.col-cnt, td.col-cnt { width: 14% !important; }
+      th.drag-col { font-size: 0 !important; }
+      .drag-handle { font-size: 1.15rem; padding: 6px 4px; }
+      .btn-share { display: inline-block; }
+      .group-select { -webkit-appearance: none; appearance: none; background-image: none; padding: 3px 0 !important; }
+      .action-bar .btn-install { flex-grow: 1.6; }
 
       td input,
       .dept-select {
@@ -838,14 +855,15 @@
       textarea, select, select.dept-select, td input.slot-input, .msg-form select { font-size: 16px !important; }
       .name-link { font-size: 1.05rem !important; }
       td.col-cnt { font-size: 1.05rem !important; }
-      td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.8rem !important; }
+      td.col-no, td.col-group input[type="text"], td.col-group select.group-select, td.col-dept select.dept-select { font-size: 0.8rem !important; }
       .msg-line { padding: 7px 10px; }
     }
     @media print {
       .msg-board { display: none !important; }
       /* 인쇄: 이름·횟수는 조금 크게, 연번·반·부서는 작게 / 행 높이 줄임 */
       .name-link, td.col-cnt, td.col-cnt input { font-size: 0.8rem !important; }
-      td.col-no, td.col-group input[type="text"], td.col-dept select.dept-select { font-size: 0.66rem !important; }
+      td.col-no, td.col-group input[type="text"], td.col-group select.group-select, td.col-dept select.dept-select { font-size: 0.66rem !important; }
+      .group-select { -webkit-appearance: none !important; appearance: none !important; background-image: none !important; padding: 0 !important; }
       thead th { padding: 2px 3px !important; }
       tbody td { padding: 3px 3px !important; line-height: 1.25 !important; height: auto !important; }
       tbody td input, tbody td select, .dept-select { padding: 0 !important; height: auto !important; line-height: 1.15 !important; }
@@ -856,7 +874,7 @@
 </head>
 <body>
   <div class="header">
-    <h1 id="pageTitle" class="title-reload" onclick="location.reload()" title="새로고침">창가청년지부 도전 명단</h1>
+    <h1 id="pageTitle" class="title-reload" onclick="location.reload()" title="새로고침"><span id="pageTitleText">창가청년지부 도전 명단</span><span class="print-only" id="printDistrict"></span></h1>
   </div>
 
   <div class="container">
@@ -864,6 +882,7 @@
     <div class="action-bar" id="actionBar">
       <div class="btn-group">
         <button class="btn btn-settings" id="btnLogin" onclick="openLogin()">로그인</button>
+        <button class="btn btn-share" id="btnShare" onclick="shareBranch()">공유</button>
         <button class="btn btn-install" id="btnInstall" onclick="installApp()">홈 화면에 추가</button>
         <button class="btn btn-print" onclick="printPage()">인쇄하기</button>
         <button class="btn btn-config" onclick="openConfig()" title="지구 목록과 목표 인원 설정">⚙ 지부 설정</button>
@@ -956,6 +975,21 @@
           <label for="mName">이름</label>
           <input type="text" id="mName" placeholder="이름 입력">
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mGroup">반</label>
+            <div id="mGroupWrap"></div>
+          </div>
+          <div class="form-group">
+            <label for="mDept">부서</label>
+            <select id="mDept">
+              <option value="장년부">장년부</option>
+              <option value="여성부">여성부</option>
+              <option value="남자부">남자부</option>
+              <option value="여자부">여자부</option>
+            </select>
+          </div>
+        </div>
         <div class="form-group">
           <label for="mActPray">활동자 / 기원자 (콤마로 구분, / 로 분리)</label>
           <input type="text" id="mActPray" placeholder="예: 홍길동 / 김철수, 이영희">
@@ -970,6 +1004,7 @@
         </div>
       </div>
       <div class="modal-footer">
+        <button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
         <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
         <button class="btn btn-save-modal" onclick="saveModal()">저장</button>
       </div>
@@ -1012,11 +1047,15 @@
       <div class="modal-body">
         <div class="form-group">
           <label for="cDistricts">지구 목록 (콤마로 구분)</label>
-          <input type="text" id="cDistricts" placeholder="예: 공설, 산장, 이도">
+          <input type="text" id="cDistricts" placeholder="예: 공설, 산장, 이도" oninput="renderConfigGroups()">
+        </div>
+        <div class="form-group">
+          <label>지구별 반 이름 (콤마로 구분)</label>
+          <div class="cgroups" id="cGroups"></div>
         </div>
         <div class="form-group">
           <label for="cTarget4">4부 정규좌담회 목표 인원</label>
-          <input type="number" id="cTarget4" min="0" placeholder="예: 30">
+          <input type="number" id="cTarget4" min="0" placeholder="30">
         </div>
         <div class="form-group">
           <label for="cTargetYM">청년부 남자부 목표 인원</label>
@@ -1087,7 +1126,7 @@
     let BRANCH_NAME = "";    // 지부 이름 (예: 이도지부)
 
 
-    const EMPTY_DATA = { config: { districts: [], target4: null, targetYM: 10, targetYF: 10 }, fourBu: [], youth: [], newMembers: [] };
+    const EMPTY_DATA = { config: { districts: [], target4: 30, targetYM: 10, targetYF: 10 }, fourBu: [], youth: [], newMembers: [] };
     let state = JSON.parse(JSON.stringify(EMPTY_DATA));
     let currentDistrict = "전체";
     let currentDept = "전체";
@@ -1287,7 +1326,9 @@
     function normalizeData(d) {
       d = d && typeof d === "object" ? d : {};
       ["fourBu", "youth", "newMembers"].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
-      d.config = { districts: [], target4: null, targetYM: 10, targetYF: 10, ...(d.config || {}) };
+      d.config = { districts: [], target4: 30, targetYM: 10, targetYF: 10, groups: {}, ...(d.config || {}) };
+      if (d.config.target4 === null || d.config.target4 === undefined || d.config.target4 === "") d.config.target4 = 30;  // 4부 목표 기본값 30명
+      if (!d.config.groups || typeof d.config.groups !== "object" || Array.isArray(d.config.groups)) d.config.groups = {};
       delete d.config.targetY;
       if (!Array.isArray(d.config.districts)) d.config.districts = [];
       if (!d.messages || typeof d.messages !== "object" || Array.isArray(d.messages)) d.messages = {};
@@ -1343,7 +1384,7 @@
     function setBranch(code, name) {
       BRANCH = code;
       BRANCH_NAME = name;
-      document.getElementById("pageTitle").textContent = `${name} 창가청년지부 도전 명단`;
+      document.getElementById("pageTitleText").textContent = `${name} 창가청년지부 도전 명단`;
       document.title = `${name} 달성현황`;
       // 주소창을 지부 공유 주소(예: ido.html)로 바꿔 둠: 이 주소를 SNS에 공유하면 지부 이름이 들어간 미리보기가 나옴
       if (SHARE_PAGES.includes(code) && /\/sub\.html$/i.test(location.pathname)) {
@@ -1675,7 +1716,7 @@
         const targetCount = 10;
         const grpCompletedPct = Math.round((grpStats.completed / targetCount) * 100);
 
-        const emptyColSpan = window.innerWidth <= 768 ? 5 : 18;
+        const emptyColSpan = window.innerWidth <= 768 ? 6 : 18;
         const bodyHtml = rows.length === 0
           ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
           : rows.map(({ m, idx }, viewIdx) => {
@@ -1693,7 +1734,7 @@
                 <tr draggable="true" data-key="${key}" data-dist="${grp.id}" data-idx="${idx}" onclick="onRowClick(event, '${key}', ${idx})">
                   <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                   <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
-                  <td class="col-group"><input type="text" value="${m.group}" onchange="updateField('${key}', ${idx}, 'group', this.value)" /></td>
+                  <td class="col-group">${groupCell(m, `updateField('${key}', ${idx}, 'group', this.value)`)}</td>
                   <td class="col-dept">
                     <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateField('${key}', ${idx}, 'dept', this.value)">
                       ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
@@ -1750,7 +1791,7 @@
 
       groups.forEach(grp => {
         const tbody = document.getElementById(`tbody-${key}-${grp.id}`);
-        if (tbody) attachDragEvents(tbody, key, grp.id);
+        if (tbody) { attachDragEvents(tbody, key, grp.id); attachTouchDrag(tbody, key); }
       });
     }
 
@@ -1901,6 +1942,8 @@
       const m = state[key][idx];
       document.getElementById("modalTitle").textContent = `${formatNameDept(m)} 상세 정보`;
       document.getElementById("mName").value = m.name || "";
+      document.getElementById("mDept").value = m.dept || (key === "youth" ? "남자부" : "여성부");
+      document.getElementById("mGroupWrap").innerHTML = groupField(m.district, m.group || "");
       document.getElementById("mActPray").value = getActPray(m);
       document.getElementById("mConnection").value = m.connection || "";
       const monthsGroup = document.getElementById("mMonthsGroup");
@@ -1925,6 +1968,8 @@
       const m = state[modalKey][modalIdx];
       const nameVal = document.getElementById("mName").value.trim();
       if (nameVal) m.name = nameVal;
+      m.dept = document.getElementById("mDept").value;
+      m.group = document.getElementById("mGroup").value.trim();
       // 콤마로 구분된 이름을 정리하여 저장
       const rawActPray = document.getElementById("mActPray").value;
       m.actPray = rawActPray
@@ -1980,14 +2025,14 @@
             return (m.name || "").toLowerCase().includes(q);
           });
 
-        const emptyColSpan = window.innerWidth <= 768 ? 5 : 7;
+        const emptyColSpan = window.innerWidth <= 768 ? 6 : 7;
         const bodyHtml = rows.length === 0
           ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
           : rows.map(({ m, idx }, viewIdx) => `
               <tr draggable="true" data-key="newMembers" data-dist="${dist}" data-idx="${idx}" onclick="onRowClick(event, 'newMembers', ${idx})">
                 <td class="drag-col"><span class="drag-handle" title="드래그하여 순서 변경">⋮⋮</span></td>
                 <td class="col-no" style="font-weight:700;color:#6b7280;">${viewIdx + 1}</td>
-                <td class="col-group"><input type="text" value="${m.group || ''}" onchange="updateNewMemberField(${idx}, 'group', this.value)" /></td>
+                <td class="col-group">${groupCell(m, `updateNewMemberField(${idx}, 'group', this.value)`)}</td>
                 <td class="col-dept">
                   <select class="dept-select ${getDeptClass(m.dept)}" onchange="updateNewMemberField(${idx}, 'dept', this.value)">
                     ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
@@ -2030,7 +2075,7 @@
 
       DISTRICTS.forEach(dist => {
         const tbody = document.getElementById(`tbody-newMembers-${dist}`);
-        if (tbody) attachDragEvents(tbody, "newMembers", dist);
+        if (tbody) { attachDragEvents(tbody, "newMembers", dist); attachTouchDrag(tbody, "newMembers"); }
       });
     }
 
@@ -2091,6 +2136,8 @@
       renderDistrictTables("youth");
       renderNewMembers();  // 회우 명단은 항상 맨 아래에
       renderMessages();
+      // 인쇄할 때 제목 뒤에 선택한 지구 표시: 예) 이도지부 창가청년지부 도전 명단 (공설지구)
+      document.getElementById("printDistrict").textContent = currentDistrict !== "전체" ? ` (${currentDistrict}지구)` : "";
       updateSyncStatus();
     }
 
@@ -2195,6 +2242,135 @@
       if (!isDirty()) { closeMessages(); renderMessages(); }
     }
 
+
+    /* ================= 지구별 반 이름 =================
+       state.config.groups = { 공설: ["공설", "대성", ...], ... }
+       설정이 없으면 그 지구 회원들의 반 이름을 모아서 사용 */
+    function groupsFor(dist) {
+      const g = state.config && state.config.groups && state.config.groups[dist];
+      if (Array.isArray(g) && g.length) return g;
+      const seen = [];
+      ["fourBu", "youth", "newMembers"].forEach(k => (state[k] || []).forEach(m => {
+        const v = (m.group || "").trim();
+        if (m.district === dist && v && !seen.includes(v)) seen.push(v);
+      }));
+      return seen;
+    }
+    function groupOptions(dist, cur) {
+      const list = groupsFor(dist).slice();
+      if (cur && !list.includes(cur)) list.push(cur);
+      return `<option value="">-</option>` + list.map(g => `<option value="${escapeHtml(g)}" ${g === cur ? "selected" : ""}>${escapeHtml(g)}</option>`).join("");
+    }
+    // 표 안의 반 칸: 반 목록이 있으면 선택 상자, 없으면 직접 입력
+    function groupCell(m, onchange) {
+      const cur = (m.group || "").trim();
+      if (!groupsFor(m.district).length) {
+        return `<input type="text" value="${escapeHtml(cur)}" onchange="${onchange}" />`;
+      }
+      return `<select class="group-select" onchange="${onchange}">${groupOptions(m.district, cur)}</select>`;
+    }
+    // 회원 팝업의 반 입력
+    function groupField(dist, cur) {
+      if (!groupsFor(dist).length) {
+        return `<input type="text" id="mGroup" value="${escapeHtml(cur)}" placeholder="반 이름 (지부 설정에서 등록하면 선택할 수 있어요)">`;
+      }
+      return `<select id="mGroup">${groupOptions(dist, cur)}</select>`;
+    }
+
+    // 지부 설정: 지구 목록에 맞춰 지구별 반 입력칸을 그림 (지구 이름을 고쳐도 같은 줄의 입력값 유지)
+    let cfgGroupValues = null;
+    function renderConfigGroups() {
+      const wrap = document.getElementById("cGroups");
+      const dists = [...new Set(document.getElementById("cDistricts").value.split(",").map(v => v.trim()).filter(Boolean))];
+      const oldD = (state.config.districts || []);
+      if (cfgGroupValues === null) {
+        cfgGroupValues = oldD.map(d => groupsFor(d).join(", "));
+      } else {
+        wrap.querySelectorAll("input").forEach((inp, i) => { cfgGroupValues[i] = inp.value; });
+      }
+      if (!dists.length) { wrap.innerHTML = `<p class="help">지구 목록을 먼저 입력하세요.</p>`; return; }
+      wrap.innerHTML = dists.map((d, i) => `
+        <div class="cgroup-row" data-dist="${escapeHtml(d)}">
+          <span>${escapeHtml(d)}지구</span>
+          <input type="text" value="${escapeHtml(cfgGroupValues[i] || "")}" placeholder="예: 1반, 2반, 3반">
+        </div>`).join("");
+    }
+
+    // 회원 팝업에서 삭제 (바로 서버에 저장)
+    function deleteFromModal() {
+      if (modalKey === null || modalIdx === null) return;
+      const m = state[modalKey][modalIdx];
+      if (!confirm(`'${m.name}' 회원 정보를 삭제하시겠습니까?`)) return;
+      state[modalKey].splice(modalIdx, 1);
+      closeModal();
+      renderAll();
+      if (!auth) showToast("로그인하면 서버에 저장됩니다.");
+      saveRoster();
+    }
+
+    // 휴대폰: 지부 공유 (카카오톡·문자 등). 지원하지 않으면 주소 복사
+    async function shareBranch() {
+      const url = BRANCH && SHARE_PAGES.includes(BRANCH)
+        ? new URL(`${BRANCH}.html`, location.href).href
+        : location.href.split("#")[0];
+      const title = BRANCH_NAME ? `${BRANCH_NAME} 창가청년지부 달성현황` : document.title;
+      if (navigator.share) {
+        try { await navigator.share({ title, url }); } catch (e) {}
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("주소를 복사했습니다. 붙여넣어 공유하세요.");
+      } catch (e) {
+        prompt("아래 주소를 복사해 공유하세요.", url);
+      }
+    }
+
+    // 휴대폰: ⋮⋮ 핸들을 손가락으로 끌어 순서 변경 (같은 지구·부서 안에서)
+    function attachTouchDrag(tbody, key) {
+      tbody.querySelectorAll(".drag-handle").forEach(handle => {
+        const tr = handle.closest("tr");
+        let target = null, isTop = false;
+        handle.addEventListener("touchstart", e => {
+          e.preventDefault();
+          tr.classList.add("dragging");
+        }, { passive: false });
+        handle.addEventListener("touchmove", e => {
+          e.preventDefault();
+          const t = e.touches[0];
+          // 화면 위/아래 끝에 가까우면 자동으로 스크롤
+          if (t.clientY > window.innerHeight - 60) window.scrollBy(0, 14);
+          else if (t.clientY < 60) window.scrollBy(0, -14);
+          const el = document.elementFromPoint(t.clientX, t.clientY);
+          const over = el && el.closest("tr[data-idx]");
+          clearDragStyles(tbody);
+          tr.classList.add("dragging");
+          target = null;
+          if (over && over.parentElement === tbody && over !== tr) {
+            const r = over.getBoundingClientRect();
+            isTop = t.clientY < r.top + r.height / 2;
+            over.classList.add(isTop ? "drag-over-top" : "drag-over-bottom");
+            target = over;
+          }
+        }, { passive: false });
+        const end = () => {
+          clearDragStyles(tbody);
+          tr.classList.remove("dragging");
+          if (!target) return;
+          const src = parseInt(tr.dataset.idx, 10), dst = parseInt(target.dataset.idx, 10);
+          target = null;
+          let insertIdx = isTop ? dst : dst + 1;
+          const [moved] = state[key].splice(src, 1);
+          if (src < insertIdx) insertIdx--;
+          state[key].splice(insertIdx, 0, moved);
+          renderAll();
+          showToast("행 순서가 변경되었습니다.");
+        };
+        handle.addEventListener("touchend", end);
+        handle.addEventListener("touchcancel", () => { target = null; end(); });
+      });
+    }
+
     function escapeHtml(v) {
       return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
@@ -2220,7 +2396,9 @@
     function openConfig() {
       const c = state.config || {};
       document.getElementById("cDistricts").value = (c.districts || []).join(", ");
-      document.getElementById("cTarget4").value = c.target4 ?? "";
+      document.getElementById("cTarget4").value = c.target4 ?? 30;
+      cfgGroupValues = null;
+      renderConfigGroups();
       document.getElementById("cTargetYM").value = c.targetYM ?? "";
       document.getElementById("cTargetYF").value = c.targetYF ?? "";
       document.getElementById("configModal").classList.add("show");
@@ -2236,7 +2414,13 @@
       oldD.forEach((d, i) => { if (newD[i] && newD[i] !== d && !newD.includes(d)) renames[d] = newD[i]; });
       ["fourBu", "youth", "newMembers"].forEach(k => state[k].forEach(m => { if (renames[m.district]) m.district = renames[m.district]; }));
       const num = id => { const v = document.getElementById(id).value.trim(); return v === "" ? null : Math.max(0, parseInt(v, 10) || 0); };
-      state.config = { ...state.config, districts: newD, target4: num("cTarget4"), targetYM: num("cTargetYM"), targetYF: num("cTargetYF") };
+      // 지구별 반 이름
+      const groups = {};
+      document.querySelectorAll("#cGroups .cgroup-row").forEach(row => {
+        const list = [...new Set(row.querySelector("input").value.split(",").map(v => v.trim()).filter(Boolean))];
+        if (list.length) groups[row.dataset.dist] = list;
+      });
+      state.config = { ...state.config, districts: newD, groups, target4: num("cTarget4") ?? 30, targetYM: num("cTargetYM"), targetYF: num("cTargetYF") };
       closeConfig();
       renderTabs();
       renderAll();

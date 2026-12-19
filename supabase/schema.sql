@@ -20,7 +20,7 @@ create table public.rosters (
   name text not null unique,         -- 지부 이름 (이도지부)
   region text not null,              -- 지역 (제남지역)
   sort int not null,                 -- 메인 화면 표시 순서
-  data jsonb not null default '{"config":{"districts":[],"target4":null,"targetYM":10,"targetYF":10},"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
+  data jsonb not null default '{"config":{"districts":[],"target4":30,"targetYM":10,"targetYF":10,"groups":{}},"fourBu":[],"youth":[],"newMembers":[]}'::jsonb,
   version int not null default 1,
   updated_at timestamptz not null default now(),
   updated_by text
@@ -95,7 +95,7 @@ end;
 $$;
 
 -- 지부별 달성 요약 (메인 화면용): 참석 10회 이상이면 달성. 청년부는 남자부/여자부를 따로 셈.
--- data.config 예: {"districts":["공설","산장","이도"],"target4":30,"targetYM":10,"targetYF":10}
+-- data.config 예: {"districts":["공설","산장","이도"],"target4":30,"targetYM":10,"targetYF":10,"groups":{"공설":["공설","대성","연삼"]}}
 create or replace function public.roster_completed_count(members jsonb, p_dept text default null)
 returns int language sql immutable set search_path = '' as $$
   select count(*)::int
