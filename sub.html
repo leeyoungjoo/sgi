@@ -1025,7 +1025,7 @@
           <input type="text" id="mConnection" placeholder="연고자 입력">
         </div>
         <div class="form-group" id="mMonthsGroup">
-          <label for="mMonths">참석한 달 (콤마로 구분, 최대 10개)</label>
+          <label for="mMonths" id="mMonthsLabel">참석한 달 (콤마로 구분, 최대 10개)</label>
           <input type="text" id="mMonths" placeholder="예: 26.01, 26.02, 26.03">
         </div>
       </div>
@@ -2052,12 +2052,11 @@
       document.getElementById("mConnection").value = m.connection || "";
       const monthsGroup = document.getElementById("mMonthsGroup");
       const monthsInput = document.getElementById("mMonths");
-      if (key === "newMembers") {
-        monthsGroup.style.display = "none";
-      } else {
-        monthsGroup.style.display = "flex";
-        monthsInput.value = (m.slots || []).map(s => (s || "").trim()).filter(Boolean).join(", ");
-      }
+      monthsGroup.style.display = "flex";
+      monthsInput.value = (m.slots || []).map(s => (s || "").trim()).filter(Boolean).join(", ");
+      // 회우는 1년 12달까지, 입력한 달 수가 참석 횟수가 됨
+      document.getElementById("mMonthsLabel").textContent = key === "newMembers"
+        ? "정규좌담회 참석한 달 (콤마로 구분)" : "참석한 달 (콤마로 구분, 최대 10개)";
       // 로그인 전에는 보기만 가능
       const ro = !auth;
       document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select").forEach(el => { el.disabled = ro; });
@@ -2094,7 +2093,13 @@
       delete m.activator;
       delete m.prayer;
       m.connection = document.getElementById("mConnection").value.trim();
-      if (modalKey !== "newMembers") {
+      if (modalKey === "newMembers") {
+        // 회우: 참석한 달을 저장하고, 달을 입력했으면 참석 횟수도 그 개수로 맞춤
+        const months = document.getElementById("mMonths").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 12);
+        const had = (m.slots || []).some(v => v && String(v).trim());
+        m.slots = months;
+        if (months.length || had) m.count = months.length;
+      } else {
         const rawMonths = document.getElementById("mMonths").value;
         const parsed = rawMonths.split(",").map(s => s.trim()).filter(Boolean).slice(0, 10);
         const newSlots = ["", "", "", "", "", "", "", "", "", ""];
