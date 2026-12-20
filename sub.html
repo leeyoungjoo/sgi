@@ -705,7 +705,8 @@
 
     .print-actpray { display: none; }
     /* 회우 명단: 이름 뒤 연고자 */
-    .nm-conn { margin-left: 3px; font-size: 0.78rem; font-weight: 400; color: #9ca3af; white-space: nowrap; }
+    .nm-conn { margin-left: 0; font-size: 0.78rem; font-weight: 400; color: #9ca3af; white-space: nowrap; }
+    .name-link:has(+ .nm-conn) { padding-right: 0 !important; }
     /* 이름 클릭 가능 스타일 */
     .name-link {
       cursor: pointer;
@@ -2182,7 +2183,7 @@
                     <th class="col-no" style="width:48px;">연번</th>
                     <th class="col-group" style="width:80px;">반</th>
                     <th class="col-dept" style="width:94px;">부서</th>
-                    <th class="col-name" style="width:100px;">이름<span class="print-actpray"> (활동조 / 기원조)</span></th>
+                    <th class="col-name" style="width:100px;">이름(연고자)<span class="print-actpray"> (활동조 / 기원조)</span></th>
                     <th class="col-cnt" style="width:70px;">참석</th>
                     <th class="del-col col-del" style="width:44px;">삭제</th>
                   </tr>
