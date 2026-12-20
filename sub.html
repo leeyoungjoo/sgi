@@ -658,6 +658,7 @@
         color: #374151;
         font-size: 0.72rem;
       }
+      th .print-actpray { color: inherit; opacity: 0.85; }
       th.col-no, td.col-no { width: 8% !important; }
       th.col-group, td.col-group { width: 12% !important; }
       th.col-dept, td.col-dept { width: 14% !important; }
@@ -1646,7 +1647,7 @@
       const cF = calcStats(allY.filter(m => m.dept === "여자부")).completed;
       const c4 = s4.completed;
       const ok = (c, t) => Math.min(c, t);
-      const pctOf = (n, t) => t ? Math.floor((n / t) * 100) : 0;
+      const pctOf = (n, t) => t ? pctVal(n / t) : 0;
       const tY = tM + tF, tAll = t4 + tY;
       const okY = ok(cM, tM) + ok(cF, tF), okAll = ok(c4, t4) + okY;
       const pct4 = pctOf(ok(c4, t4), t4), pctY = pctOf(okY, tY), pctAll = pctOf(okAll, tAll);
@@ -1656,21 +1657,28 @@
       document.getElementById("dashboard").innerHTML = `
         <div class="dash-card">
           <div class="dash-title"><span>창가청년지부</span><span>${tAll ? `${okAll} / ${tAll}명` : "목표 미설정"}</span></div>
-          <div class="dash-val">${tAll ? pctAll + "%" : sAll.completed + "명"}</div>
+          <div class="dash-val">${tAll ? fmtPct(pctAll) + "%" : sAll.completed + "명"}</div>
           <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pctAll)}%"></div></div>
         </div>
         <div class="dash-card">
           <div class="dash-title"><span>4부 정규좌담회</span><span>${tgt(c4, t4)}</span></div>
-          <div class="dash-val" style="color:#f97316;">${t4 ? pct4 + "%" : c4 + "명"}</div>
+          <div class="dash-val" style="color:#f97316;">${t4 ? fmtPct(pct4) + "%" : c4 + "명"}</div>
           <div class="bar-bg"><div class="bar-fill orange" style="width:${Math.min(100, pct4)}%"></div></div>
         </div>
         <div class="dash-card">
           <div class="dash-title"><span>청년부</span><span>남 ${cM}/${tM} · 여 ${cF}/${tF}</span></div>
-          <div class="dash-val" style="color:#10b981;">${tY ? pctY + "%" : sY.completed + "명"}</div>
-          <div class="yrow"><span>남자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctM)}%"></div></div><b>${pctM}%</b></div>
-          <div class="yrow"><span>여자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctF)}%"></div></div><b>${pctF}%</b></div>
+          <div class="dash-val" style="color:#10b981;">${tY ? fmtPct(pctY) + "%" : sY.completed + "명"}</div>
+          <div class="yrow"><span>남자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctM)}%"></div></div><b>${fmtPct(pctM)}%</b></div>
+          <div class="yrow"><span>여자부</span><div class="bar-bg"><div class="bar-fill green" style="width:${Math.min(100, pctF)}%"></div></div><b>${fmtPct(pctF)}%</b></div>
         </div>`;
     }
+
+    /* 달성률: 소수점 첫째 자리까지 내림, 99.5% 이상은 100% */
+    function pctVal(r) {
+      const v = r * 100;
+      return v >= 99.5 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
+    }
+    function fmtPct(p) { return p >= 100 ? "100" : p.toFixed(1); }
 
     function barColor(pct) {
       if (pct >= 100) return "#10b981";
@@ -1765,7 +1773,7 @@
           ? `<tr><td colspan="${emptyColSpan}" style="padding:16px;color:#6b7280;">해당 조건의 명단이 없습니다.</td></tr>`
           : rows.map(({ m, idx }, viewIdx) => {
               const cnt = getCount(m.slots);
-              const pct = Math.min(100, Math.round((cnt / 10) * 100));
+              const pct = pctVal(Math.min(1, cnt / 10));
               const slotCells = m.slots.map((val, sIdx) => `
                 <td class="slot-col">
                   <input type="text" class="slot-input ${val.trim() ? 'filled' : ''}"
@@ -1790,7 +1798,7 @@
                   <td class="pct-cell col-pct">
                     <div class="pct-wrap">
                       <div class="pct-bar"><div class="pct-fill" style="width:${pct}%;background:${barColor(pct)};"></div></div>
-                      <span class="pct-text" style="color:${barColor(pct)};">${pct}%</span>
+                      <span class="pct-text" style="color:${barColor(pct)};">${fmtPct(pct)}%</span>
                     </div>
                   </td>
                   <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteRow('${key}', ${idx})">×</button></td>
@@ -1815,7 +1823,7 @@
                     <th rowspan="2" class="col-no" style="width:42px;">연번</th>
                     <th rowspan="2" class="col-group" style="width:70px;">반</th>
                     <th rowspan="2" class="col-dept" style="width:94px;">부서</th>
-                    <th rowspan="2" class="col-name" style="width:82px;">이름</th>
+                    <th rowspan="2" class="col-name" style="width:82px;">이름<span class="print-actpray"> (활동조 / 기원조)</span></th>
                     <th colspan="10" class="slot-col">${slotHeaderTitle}</th>
                     <th rowspan="2" class="col-cnt" style="width:48px;">횟수</th>
                     <th rowspan="2" class="col-pct" style="width:125px;">달성률</th>
@@ -2139,7 +2147,7 @@
                     <th class="col-no" style="width:48px;">연번</th>
                     <th class="col-group" style="width:80px;">반</th>
                     <th class="col-dept" style="width:94px;">부서</th>
-                    <th class="col-name" style="width:100px;">이름<span class="print-actpray"> (활동자 / 기원자)</span></th>
+                    <th class="col-name" style="width:100px;">이름<span class="print-actpray"> (활동조 / 기원조)</span></th>
                     <th class="col-cnt" style="width:70px;">참석</th>
                     <th class="del-col col-del" style="width:44px;">삭제</th>
                   </tr>

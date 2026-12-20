@@ -241,10 +241,14 @@
            창가청년지부 = (4부 + 남자부 + 여자부 인정 인원) ÷ 전체 목표
        - 지역: 소속 지부 달성률의 평균 → 모든 지부가 100%여야 지역 100%
        - 권:   지역 달성률의 평균       → 모든 지역이 100%여야 권 100%
-       표시할 때는 내림(floor)해서, 전부 달성하기 전에는 100%로 보이지 않게 함 */
+       표시: 소수점 첫째 자리까지 내림, 99.5% 이상은 100%로 표시 */
     const KINDS = ["all", "y4", "yY"];
     const cap = (n, t) => (t ? Math.min(1, n / t) : 0);
-    const shown = r => Math.floor(r * 100 + 1e-9);
+    const shown = r => {
+      const v = r * 100;
+      return v >= 99.5 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
+    };
+    const fmt = p => (p >= 100 ? "100" : p.toFixed(1));
 
     function branchNums(r) {
       const t4 = r.target4 || 0, tM = r.target_ym || 0, tF = r.target_yf || 0;
@@ -262,7 +266,7 @@
       if (!list.length) return out;
       KINDS.forEach(k => {
         out[k] = list.reduce((a, x) => a + x[k], 0) / list.length;
-        out.full[k] = list.filter(x => x[k] >= 1).length;
+        out.full[k] = list.filter(x => shown(x[k]) >= 100).length;
       });
       return out;
     }
@@ -272,7 +276,7 @@
       return `
         <div class="dash-card">
           <div class="dash-title"><span>${title}</span><span><span class="lbl-long">100% 달성 지역 ${full} / ${n}</span><span class="lbl-short">달성 ${full}/${n} 지역</span></span></div>
-          <div class="dash-val"${color ? ` style="color:${color};"` : ""}>${p}%</div>
+          <div class="dash-val"${color ? ` style="color:${color};"` : ""}>${fmt(p)}%</div>
           <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${w(p)}%"></div></div>
         </div>`;
     }
@@ -303,7 +307,7 @@
       return `
         <a class="dash-card branch-card" href="${href}" title="${esc(r.name)} 도전 명단 보기">
           <div class="dash-title"><span class="name">${esc(r.name)}</span><span>${n.tAll ? `${n.okAll} / ${n.tAll}명` : "목표 미설정"}</span></div>
-          <div class="dash-val">${p}%</div>
+          <div class="dash-val">${fmt(p)}%</div>
           <div class="bar-bg"><div class="bar-fill" style="width:${w(p)}%"></div></div>
           ${n.t4 ? mini("4부", r.completed4, n.t4, "orange") : `<div class="mini"><span>4부</span><span class="unset">목표 미설정</span><span class="num">${r.completed4}명</span></div>`}
           ${mini("청년 남", r.completed_ym, n.tM, "green")}
@@ -317,7 +321,7 @@
         <div class="region-block">
           <div class="region-subtitle">
             <span>${esc(region)}</span>
-            <span class="count-badge">${shown(rr.all)}% · 100% 달성 지부 ${rr.full.all} / ${rr.n}</span>
+            <span class="count-badge">${fmt(shown(rr.all))}% · 100% 달성 지부 ${rr.full.all} / ${rr.n}</span>
           </div>
           <div class="branch-grid">${rows.map(branchCard).join("")}</div>
         </div>`;
