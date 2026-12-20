@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <script src="app-manifest.js?v=3"></script>
+  <script src="app-manifest.js?v=4"></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -156,8 +156,7 @@
     .btn { border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: opacity 0.15s; white-space: nowrap; font-family: inherit; }
     .btn:hover { opacity: 0.88; }
     .btn-install { background: #7c3aed; color: #fff; }
-    @media (display-mode: standalone) { .action-bar { display: none !important; } }
-    html.standalone .action-bar { display: none !important; }
+    html.hide-install .action-bar { display: none !important; }
     @media (max-width: 768px) { .action-bar .btn { flex: 1 1 0; } }
     @media print { .action-bar { display: none !important; } }
     .install-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #1f2937; }
@@ -392,7 +391,6 @@
     const IN_APP = IS_KAKAO || /NAVER\(|; wv\)|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|BAND\//i.test(UA);
     const IS_SAMSUNG = /SamsungBrowser/i.test(UA);
     const IS_STANDALONE = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    if (IS_STANDALONE) document.documentElement.classList.add("standalone");
 
     let installWaiters = [];
     window.addEventListener("beforeinstallprompt", e => {
@@ -411,7 +409,8 @@
     }
     window.addEventListener("appinstalled", () => {
       deferredInstall = null;
-      document.documentElement.classList.add("standalone");
+      if (window.markInstalled) window.markInstalled();
+      document.documentElement.classList.add("hide-install");
       closeInstall();
       showToast("홈 화면에 추가되었습니다.");
     });
@@ -434,10 +433,23 @@
       }
     }
 
+    async function copyPageUrl() {
+      const url = location.href.split("#")[0];
+      try { await navigator.clipboard.writeText(url); }
+      catch (err) {
+        const t = document.createElement("textarea");
+        t.value = url; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); } catch (e2) {}
+        t.remove();
+      }
+      showToast("주소를 복사했습니다.");
+    }
+
     async function installApp() {
       // 크롬·엣지·삼성 인터넷: 설치 창을 바로 띄움 (지금 보고 있는 주소 그대로 저장)
       let e = deferredInstall;
-      if (!e && !IN_APP && !IS_IOS) {
+      if (!e && !IN_APP && !IS_IOS && !IS_STANDALONE) {
         showToast("설치 준비 중...");
         e = await waitInstallPrompt(2500);  // 클릭 후 5초 안에 설치 창을 띄워야 해서 2.5초까지만 기다림
       }
@@ -446,11 +458,27 @@
         e.prompt();
         try {
           const choice = await e.userChoice;
-          if (choice.outcome === "accepted") showToast("홈 화면에 추가되었습니다.");
+          if (choice.outcome === "accepted") {
+            if (window.markInstalled) window.markInstalled();
+            showToast("홈 화면에 추가되었습니다.");
+          }
         } catch (err) {}
         return;
       }
       const name = `<b>${window.APP_TITLE || "이 화면"}</b>`;
+      if (IS_STANDALONE) {
+        // 홈 화면 아이콘(앱)으로 열린 창: 여기서는 바로 추가할 수 없어 브라우저로 열도록 안내
+        showInstallGuide(`
+          <p class="install-note" style="font-size:14px;color:#1f2937;margin-bottom:8px;">지금은 홈 화면 아이콘(앱)으로 열려 있어서 ${name}을 바로 추가할 수 없습니다.</p>
+          <ol class="install-steps">
+            ${IS_IOS
+              ? `<li>아래 <b>주소 복사</b>를 누릅니다.</li><li><b>Safari</b>를 열고 주소창에 붙여넣어 엽니다.</li><li>열린 화면에서 <b>홈 화면에 추가</b> 버튼을 누릅니다.</li>`
+              : `<li>오른쪽 위 <b>⋮ 메뉴</b>에서 <b>${IS_SAMSUNG ? "인터넷에서 열기" : "Chrome에서 열기"}</b>를 누릅니다. (메뉴가 없으면 아래 <b>주소 복사</b> 후 브라우저에 붙여넣기)</li><li>열린 화면에서 <b>홈 화면에 추가</b> 버튼을 누릅니다.</li>`}
+          </ol>`,
+          `<button class="btn btn-cancel-modal" onclick="closeInstall()">닫기</button>
+           <button class="btn btn-save-modal" onclick="copyPageUrl()">주소 복사</button>`);
+        return;
+      }
       if (IN_APP) {
         const canOpen = IS_KAKAO || IS_ANDROID;
         showInstallGuide(`

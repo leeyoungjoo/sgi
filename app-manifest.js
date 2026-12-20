@@ -45,4 +45,30 @@
   document.head.appendChild(meta);
 
   if (isSub && branchName) document.title = title;
+
+  /* "홈 화면에 추가" 버튼 숨김 여부
+     - 홈 화면 아이콘(앱)으로 열린 창에서, 그 아이콘이 가리키는 화면에서만 숨김
+     - 같은 앱 창에서 다른 지부·메인으로 이동하거나, 공유 링크가 설치된 앱으로 열린 경우에는 버튼을 보여 줌
+     - 브라우저에서는 항상 보여 줌 */
+  var key = branchName ? (BR[q] ? q : branchName) : "main";
+  window.INSTALL_KEY = key;
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  window.IS_STANDALONE_APP = standalone;
+  function readInstalled() {
+    try { return JSON.parse(localStorage.getItem("installedPages") || "[]"); } catch (e) { return []; }
+  }
+  window.markInstalled = function () {
+    try {
+      var list = readInstalled();
+      if (list.indexOf(key) < 0) { list.push(key); localStorage.setItem("installedPages", JSON.stringify(list)); }
+    } catch (e) {}
+  };
+  if (standalone) {
+    var launch = null;
+    try {
+      launch = sessionStorage.getItem("launchPage");
+      if (!launch) { launch = key; sessionStorage.setItem("launchPage", key); }
+    } catch (e) { launch = key; }
+    if (key === launch || readInstalled().indexOf(key) >= 0) document.documentElement.classList.add("hide-install");
+  }
 })();
