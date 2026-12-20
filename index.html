@@ -241,14 +241,14 @@
            창가청년지부 = (4부 + 남자부 + 여자부 인정 인원) ÷ 전체 목표
        - 지역: 소속 지부 달성률의 평균 → 모든 지부가 100%여야 지역 100%
        - 권:   지역 달성률의 평균       → 모든 지역이 100%여야 권 100%
-       표시: 소수점 첫째 자리까지 내림, 99.5% 이상은 100%로 표시 */
+       표시: 소수점 첫째 자리까지 내림(.0이면 정수), 99.5% 이상은 100%로 표시 */
     const KINDS = ["all", "y4", "yY"];
     const cap = (n, t) => (t ? Math.min(1, n / t) : 0);
     const shown = r => {
       const v = r * 100;
       return v >= 99.5 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
     };
-    const fmt = p => (p >= 100 ? "100" : p.toFixed(1));
+    const fmt = p => (p >= 100 ? "100" : String(+p.toFixed(1)));
 
     function branchNums(r) {
       const t4 = r.target4 || 0, tM = r.target_ym || 0, tF = r.target_yf || 0;
