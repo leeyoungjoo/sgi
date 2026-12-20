@@ -2227,16 +2227,16 @@
       }
     }
 
-    // 회우 명단 보이기/숨기기 (이 기기에 기억)
+    // 회우 명단 보이기/숨기기 (기본은 숨김, 펼치면 이 기기에 기억)
     function applyNewMembersToggle() {
-      const hidden = localStorage.getItem("nmHidden") === "1";
+      const hidden = localStorage.getItem("nmShown") !== "1";
       document.getElementById("section-newMembers").classList.toggle("collapsed", hidden);
       const btn = document.getElementById("nmToggle");
       btn.textContent = hidden ? "보이기 ▼" : "숨기기 ▲";
       btn.setAttribute("aria-expanded", String(!hidden));
     }
     function toggleNewMembers() {
-      localStorage.setItem("nmHidden", localStorage.getItem("nmHidden") === "1" ? "0" : "1");
+      localStorage.setItem("nmShown", localStorage.getItem("nmShown") === "1" ? "0" : "1");
       applyNewMembersToggle();
     }
     applyNewMembersToggle();
