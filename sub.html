@@ -707,6 +707,10 @@
     /* 회우 명단: 이름 뒤 연고자 */
     .nm-conn { margin-left: 0; font-size: 0.78rem; font-weight: 400; color: #9ca3af; white-space: nowrap; }
     .name-link:has(+ .nm-conn) { padding-right: 0 !important; }
+    /* 4부: 연고자는 모바일·인쇄에서, 청년부: 인쇄에서만 */
+    .conn-mp, .conn-p { display: none; }
+    @media (max-width: 768px) { .conn-mp { display: inline; } }
+    @media print { .conn-mp, .conn-p { display: inline !important; } }
     /* 이름 클릭 가능 스타일 */
     .name-link {
       cursor: pointer;
@@ -1823,7 +1827,7 @@
                       ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                     </select>
                   </td>
-                  <td class="col-name"><span class="name-link" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${getActPray(m) ? `<span class="print-actpray"> (${getActPray(m)})</span>` : ''}</td>
+                  <td class="col-name"><span class="name-link" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn ${key === "fourBu" ? "conn-mp" : "conn-p"}">(${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
                   ${slotCells}
                   <td class="col-cnt" style="font-weight:800;color:${cnt >= 10 ? '#10b981' : '#1a4d8f'};">${cnt}</td>
                   <td class="pct-cell col-pct">
@@ -1854,7 +1858,7 @@
                     <th rowspan="2" class="col-no" style="width:42px;">연번</th>
                     <th rowspan="2" class="col-group" style="width:70px;">반</th>
                     <th rowspan="2" class="col-dept" style="width:94px;">부서</th>
-                    <th rowspan="2" class="col-name" style="width:82px;">이름<span class="print-actpray"> (활동조 / 기원조)</span></th>
+                    <th rowspan="2" class="col-name" style="width:82px;">이름<span class="${key === "fourBu" ? "conn-mp" : "conn-p"}">(연고자)</span><span class="print-actpray">(활동조/기원조)</span></th>
                     <th colspan="10" class="slot-col">${slotHeaderTitle}</th>
                     <th rowspan="2" class="col-cnt" style="width:48px;">횟수</th>
                     <th rowspan="2" class="col-pct" style="width:125px;">달성률</th>
@@ -2160,7 +2164,7 @@
                     ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                   </select>
                 </td>
-                <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn">(${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray"> (${getActPray(m)})</span>` : ''}</td>
+                <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn">(${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
                 <td class="col-cnt"><input type="number" min="0" style="width:52px;font-weight:800;color:#1a4d8f;" value="${m.count !== undefined ? m.count : 0}" onchange="updateNewMemberField(${idx}, 'count', Number(this.value))" /></td>
                 <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteNewMemberRow(${idx})">×</button></td>
               </tr>
@@ -2183,7 +2187,7 @@
                     <th class="col-no" style="width:48px;">연번</th>
                     <th class="col-group" style="width:80px;">반</th>
                     <th class="col-dept" style="width:94px;">부서</th>
-                    <th class="col-name" style="width:100px;">이름(연고자)<span class="print-actpray"> (활동조 / 기원조)</span></th>
+                    <th class="col-name" style="width:100px;">이름(연고자)<span class="print-actpray">(활동조/기원조)</span></th>
                     <th class="col-cnt" style="width:70px;">참석</th>
                     <th class="del-col col-del" style="width:44px;">삭제</th>
                   </tr>
