@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>소속 없는 지부 관리</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1a4d8f">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+  <div class="header">
+    <h1>소속 없는 지부 관리</h1>
+    <p>어느 권에도 속하지 않는 지부를 만들고, sub.html?branch=branch명 주소로 확인합니다</p>
+  </div>
+
+  <div class="container">
+    <!-- 관리자 로그인 -->
+    <div class="card login-box hidden" id="loginBox">
+      <h2>관리자 로그인</h2>
+      <div class="field"><label for="aUser">아이디</label><input type="text" id="aUser" autocomplete="username"></div>
+      <div class="field"><label for="aPw">비밀번호</label><input type="password" id="aPw" autocomplete="current-password"></div>
+      <div style="color:#dc2626;font-size:0.85rem;min-height:1.2em;margin-bottom:8px;" id="loginErr"></div>
+      <button class="btn btn-primary" id="btnLogin" style="width:100%;">로그인</button>
+    </div>
+
+    <div id="main" class="hidden">
+      <div class="bar">
+        <a href="setting.html">← 권 설정</a>
+        <span class="grow"></span>
+        <span class="who" id="who"></span>
+        <button class="btn btn-sm" onclick="logoutAdmin()">로그아웃</button>
+      </div>
+      <div class="msg" id="msg"></div>
+
+      <div class="card">
+        <h2>지부 추가</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="bName">지부명</label>
+            <input type="text" id="bName" placeholder="예: 청년지부">
+          </div>
+          <div class="field">
+            <label for="bCode">branch명 (영문)</label>
+            <input type="text" id="bCode" placeholder="예: youth1">
+            <span class="help" id="bLinkPreview">주소: sub.html?branch=branch명</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnAdd" onclick="addBranch()">지부 추가</button>
+      </div>
+
+      <div class="card">
+        <h2>소속 없는 지부 <span class="sub">명단 저장은 관리자 계정으로 합니다</span></h2>
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="admin.js?v=1"></script>
+  <script>
+    let branches = [];
+
+    const pageUrl = code => new URL(`sub.html?branch=${encodeURIComponent(code)}`, location.href).href;
+
+    async function load() {
+      const data = await adminRpc("admin_list");
+      branches = data.standalone || [];
+      render();
+    }
+
+    function render() {
+      const el = document.getElementById("list");
+      if (!branches.length) { el.innerHTML = `<div class="empty">아직 소속 없는 지부가 없습니다.</div>`; return; }
+      el.innerHTML = `
+        <table class="list">
+          <thead><tr><th>지부명</th><th>branch명</th><th>인원</th><th></th></tr></thead>
+          <tbody>
+            ${branches.map((b, i) => `
+              <tr>
+                <td><b>${esc(b.name)}</b></td>
+                <td><a href="${esc(pageUrl(b.branch))}" target="_blank">${esc(b.branch)}</a></td>
+                <td>${b.people}명</td>
+                <td class="ops">
+                  <button class="btn btn-sm" onclick="copyLink(${i})">주소 복사</button>
+                  <button class="btn btn-sm" onclick="renameBranch(${i})">이름 변경</button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteBranch(${i})">삭제</button>
+                </td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    document.getElementById("bCode").addEventListener("input", e => {
+      const v = e.target.value.trim().toLowerCase();
+      document.getElementById("bLinkPreview").textContent = `주소: sub.html?branch=${v || "branch명"}`;
+    });
+
+    async function addBranch() {
+      const name = document.getElementById("bName").value.trim();
+      const code = document.getElementById("bCode").value.trim().toLowerCase();
+      if (!name) { showMsg("err", "지부명을 입력하세요."); return; }
+      if (!CODE_RE.test(code)) { showMsg("err", "branch명은 영문 소문자·숫자·-·_ 로 입력하세요. (예: youth1)"); return; }
+      if (branches.some(b => b.branch === code)) { showMsg("err", `branch명 "${code}"는 이미 있습니다.`); return; }
+      const btn = document.getElementById("btnAdd");
+      btn.disabled = true;
+      try {
+        await adminRpc("admin_save_branch", { p_branch: code, p_name: name });
+        document.getElementById("bName").value = "";
+        document.getElementById("bCode").value = "";
+        document.getElementById("bLinkPreview").textContent = "주소: sub.html?branch=branch명";
+        await load();
+        showMsg("ok", `${name}을(를) 만들었습니다. 주소: ${pageUrl(code)}`);
+      } catch (e) {
+        showMsg("err", `추가하지 못했습니다: ${e.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function renameBranch(i) {
+      const b = branches[i];
+      const name = (prompt("새 지부명", b.name) || "").trim();
+      if (!name || name === b.name) return;
+      try {
+        await adminRpc("admin_save_branch", { p_branch: b.branch, p_name: name });
+        await load();
+        showToast("이름을 바꿨습니다.");
+      } catch (e) {
+        showMsg("err", `바꾸지 못했습니다: ${e.message}`);
+      }
+    }
+
+    async function deleteBranch(i) {
+      const b = branches[i];
+      if (!confirm(`${b.name}(${b.branch})을(를) 삭제할까요?${b.people ? `\n명단 ${b.people}명도 함께 지워집니다 (서버 백업에는 남음).` : ""}`)) return;
+      try {
+        await adminRpc("admin_delete_branch", { p_branch: b.branch });
+        await load();
+        showToast("삭제했습니다.");
+      } catch (e) {
+        showMsg("err", `삭제하지 못했습니다: ${e.message}`);
+      }
+    }
+
+    async function copyLink(i) {
+      const url = pageUrl(branches[i].branch);
+      try { await navigator.clipboard.writeText(url); showToast("주소를 복사했습니다."); }
+      catch (e) { prompt("주소를 복사하세요", url); }
+    }
+
+    initAdminPage(() => load());
+  </script>
+</body>
+</html>

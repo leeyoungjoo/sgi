@@ -372,7 +372,7 @@
       background: #fff;
     }
     .name-dept-input { font-weight: 700; min-width: 112px; }
-    .slot-input { width: 52px; font-weight: 600; color: #1e40af; }
+    .slot-input { width: 52px; font-size: 0.8rem; font-weight: 600; color: #1e40af; }
     .slot-input.filled { background: #dbeafe; border-radius: 4px; }
     .pct-cell { min-width: 110px; padding: 4px 6px; }
     .pct-wrap { display: flex; align-items: center; gap: 6px; }
@@ -410,6 +410,12 @@
       z-index: 999;
     }
     .toast.show { opacity: 1; }
+
+    /* PC 화면: 참석한 달 칸은 좁게, 이름 칸은 넓게 (인쇄는 아래 print 규칙을 따름) */
+    @media screen and (min-width: 769px) {
+      .slot-input { width: 46px; }
+      th.col-name { width: 11% !important; }
+    }
 
     /* 모바일에서는 참석 달(1~10회), 드래그앤드롭 항목, 달성률 그래프 바 숨김 (숫자만 표시) + 셀 너비 최적화 */
     @media (max-width: 768px) {
@@ -659,11 +665,11 @@
       }
       th .print-actpray { color: inherit; opacity: 0.85; }
       td .nm-conn { font-weight: 400 !important; color: #374151 !important; font-size: 0.72rem !important; }
-      th.col-no, td.col-no { width: 7% !important; }
-      th.col-group, td.col-group { width: 10% !important; }
-      th.col-dept, td.col-dept { width: 11% !important; }
-      th.col-name, td.col-name { width: 62% !important; }
-      th.col-cnt, td.col-cnt { width: 10% !important; }
+      th.col-no, td.col-no, body.readonly th.col-no, body.readonly td.col-no { width: 5% !important; }
+      th.col-group, td.col-group, body.readonly th.col-group, body.readonly td.col-group { width: 8% !important; }
+      th.col-dept, td.col-dept, body.readonly th.col-dept, body.readonly td.col-dept { width: 8% !important; }
+      th.col-name, td.col-name, body.readonly th.col-name, body.readonly td.col-name { width: 72% !important; }
+      th.col-cnt, td.col-cnt, body.readonly th.col-cnt, body.readonly td.col-cnt { width: 7% !important; }
       td.col-name {
         text-align: left !important;
         padding-left: 6px !important;
@@ -1581,8 +1587,9 @@
       const btn = document.getElementById("btnDoLogin");
       btn.disabled = true;
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_login`, {
-          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_user: user, p_pw: pw })
+        // 이 지부를 저장할 수 있는 계정인지 확인 (관리자 계정 또는 이 지부가 속한 권의 계정)
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_branch_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH || BRANCH_PARAM, p_user: user, p_pw: pw })
         });
         if (!res.ok) throw new Error((await sbError(res)).text);
         if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
@@ -1711,10 +1718,10 @@
         </div>`;
     }
 
-    /* 달성률: 소수점 첫째 자리까지 내림, 99.5% 이상은 100% */
+    /* 달성률: 소수점 첫째 자리까지 내림, 99.7% 이상은 100% */
     function pctVal(r) {
       const v = r * 100;
-      return v >= 99.5 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
+      return v >= 99.7 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
     }
     function fmtPct(p) { return p >= 100 ? "100" : String(+p.toFixed(1)); }
 
@@ -2653,7 +2660,22 @@
     if (!BRANCH_PARAM) {
       location.replace("index.html");
     } else {
-      loadRemote();
+      loadRemote().then(ok => { if (ok) recheckLogin(); });
+    }
+
+    // 저장해 둔 로그인이 다른 권의 계정이면 이 지부에서는 로그아웃 (보기 전용)
+    async function recheckLogin() {
+      if (!auth || !BRANCH) return;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_branch_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH, p_user: auth.user, p_pw: auth.pw })
+        });
+        if (res.ok && !(await res.json())) {
+          auth = null;
+          renderAll();
+          updateSyncStatus();
+        }
+      } catch (e) {}
     }
   </script>
 </body>
