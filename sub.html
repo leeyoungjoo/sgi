@@ -722,6 +722,8 @@
       display: inline-block;
       transition: background 0.15s;
     }
+    /* 이번 달 참석자 이름: 연고자(#9ca3af)보다 약간 진한 회색 (화면에서만) */
+    @media screen { .name-link.cur-month { color: #6b7280; } }
     .name-link:hover {
       background: #dbeafe;
       text-decoration: underline;
@@ -1828,7 +1830,7 @@
                       ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                     </select>
                   </td>
-                  <td class="col-name"><span class="name-link" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn conn-mp"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
+                  <td class="col-name"><span class="name-link${attendedThisMonth(m) ? " cur-month" : ""}" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn conn-mp"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
                   ${slotCells}
                   <td class="col-cnt" style="font-weight:800;color:${cnt >= 10 ? '#10b981' : '#1a4d8f'};">${cnt}</td>
                   <td class="pct-cell col-pct">
@@ -2164,7 +2166,7 @@
                     ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                   </select>
                 </td>
-                <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
+                <td class="col-name"><span class="name-link${attendedThisMonth(m) ? " cur-month" : ""}" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
                 <td class="col-cnt" style="font-weight:800;color:#1a4d8f;">${nmCount(m)}</td>
                 <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteNewMemberRow(${idx})">×</button></td>
               </tr>
@@ -2204,6 +2206,16 @@
         if (tbody) { attachDragEvents(tbody, "newMembers", dist); attachTouchDrag(tbody, "newMembers"); }
       });
       applyReadonly();
+    }
+
+    // 이번 달(오늘 기준)에 참석했는지: 참석한 달에 "YY.MM"이 있으면 true (26.1 / 26.01 모두 인정)
+    function attendedThisMonth(m) {
+      const now = new Date();
+      const yy = now.getFullYear() % 100, mm = now.getMonth() + 1;
+      return (m.slots || []).some(v => {
+        const t = String(v || "").trim().match(/^(\d{2,4})\s*[.\-\/]\s*(\d{1,2})$/);
+        return t && (Number(t[1]) % 100) === yy && Number(t[2]) === mm;
+      });
     }
 
     // 회우 참석 횟수 = 팝업에 입력한 참석한 달 개수 (달 정보가 없는 예전 자료만 저장된 횟수 사용)
