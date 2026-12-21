@@ -274,14 +274,10 @@
     .district-block {
       margin-bottom: 16px;
     }
-    .cur-month-note { font-size: 0.8rem; color: #6b7280; text-align: right; }
+    .cur-month-note { font-size: 0.8rem; color: #6b7280; margin-top: 18px; }
     .cur-month-note b { color: #6b7280; }
     @media print { .cur-month-note { display: none !important; } }
-    @media (max-width: 768px) {
-      .section-header:has(.cur-month-note) { flex-wrap: wrap; row-gap: 2px; }
-      .section-header .section-title { white-space: nowrap; }
-      .cur-month-note { width: 100%; text-align: left; font-size: 0.76rem; }
-    }
+    @media (max-width: 768px) { .cur-month-note { font-size: 0.76rem; } }
     .district-subtitle {
       font-size: 0.98rem;
       font-weight: 800;
@@ -983,9 +979,9 @@
     <!-- 4부/청년부 섹션 -->
     <div id="section-regular" style="display: block;">
       <!-- 4부 명단 섹션 -->
-      <div class="section-header">
+      <div class="cur-month-note">※ <span id="curMonthLabel">이번 달</span> 참석자는 이름이 <b>회색</b>으로 표시됩니다</div>
+      <div class="section-header" style="margin-top:4px;">
         <div class="section-title">1. 4부 도전 명단</div>
-        <div class="cur-month-note">※ <span id="curMonthLabel">이번 달</span> 참석자는 이름이 <b>회색</b>으로 표시됩니다</div>
       </div>
       <div id="container-fourBu"></div>
 
