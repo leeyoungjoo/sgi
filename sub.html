@@ -1585,8 +1585,9 @@
       const btn = document.getElementById("btnDoLogin");
       btn.disabled = true;
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_login`, {
-          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_user: user, p_pw: pw })
+        // 이 지부를 저장할 수 있는 계정인지 확인 (관리자 계정 또는 이 지부가 속한 권의 계정)
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_branch_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH || BRANCH_PARAM, p_user: user, p_pw: pw })
         });
         if (!res.ok) throw new Error((await sbError(res)).text);
         if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
@@ -1715,10 +1716,10 @@
         </div>`;
     }
 
-    /* 달성률: 소수점 첫째 자리까지 내림, 99.5% 이상은 100% */
+    /* 달성률: 소수점 첫째 자리까지 내림, 99.7% 이상은 100% */
     function pctVal(r) {
       const v = r * 100;
-      return v >= 99.5 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
+      return v >= 99.7 - 1e-9 ? 100 : Math.floor(v * 10 + 1e-9) / 10;
     }
     function fmtPct(p) { return p >= 100 ? "100" : String(+p.toFixed(1)); }
 
@@ -2647,7 +2648,22 @@
     if (!BRANCH_PARAM) {
       location.replace("index.html");
     } else {
-      loadRemote();
+      loadRemote().then(ok => { if (ok) recheckLogin(); });
+    }
+
+    // 저장해 둔 로그인이 다른 권의 계정이면 이 지부에서는 로그아웃 (보기 전용)
+    async function recheckLogin() {
+      if (!auth || !BRANCH) return;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_branch_login`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH, p_user: auth.user, p_pw: auth.pw })
+        });
+        if (res.ok && !(await res.json())) {
+          auth = null;
+          renderAll();
+          updateSyncStatus();
+        }
+      } catch (e) {}
     }
   </script>
 </body>
