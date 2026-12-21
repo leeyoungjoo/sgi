@@ -807,6 +807,7 @@
       font-family: inherit;
       color: var(--text);
     }
+    #mMonths { resize: none; line-height: 1.4; height: calc(2 * 1.4em + 18px); overflow-y: auto; }
     .form-group input:focus,
     .form-group textarea:focus {
       outline: none;
@@ -1040,7 +1041,7 @@
         </div>
         <div class="form-group" id="mMonthsGroup">
           <label for="mMonths" id="mMonthsLabel">참석한 달 (콤마로 구분, 최대 10개)</label>
-          <input type="text" id="mMonths" placeholder="예: 26.01, 26.02, 26.03">
+          <textarea id="mMonths" rows="2" placeholder="예: 26.01, 26.02, 26.03"></textarea>
         </div>
       </div>
       <div class="modal-footer" id="memberFooter">
@@ -1057,24 +1058,26 @@
         <h3>로그인</h3>
         <button class="modal-close" onclick="closeLogin()" title="닫기">×</button>
       </div>
+      <form id="loginForm" onsubmit="event.preventDefault(); doLogin();" autocomplete="on">
       <div class="modal-body">
         <p class="help">로그인하면 명단을 수정·저장할 수 있습니다.</p>
         <div class="form-group">
           <label for="lUser">아이디</label>
-          <input type="text" id="lUser" autocomplete="username" autocapitalize="off">
+          <input type="text" id="lUser" name="username" autocomplete="username" autocapitalize="off">
         </div>
         <div class="form-group">
           <label for="lPw">비밀번호</label>
-          <input type="password" id="lPw" autocomplete="current-password">
+          <input type="password" id="lPw" name="password" autocomplete="current-password">
         </div>
         <label class="help" style="display:flex;align-items:center;gap:6px;">
-          <input type="checkbox" id="lRemember" checked> 이 기기에서 로그인 유지
+          <input type="checkbox" id="lRemember" checked> 이 기기에 로그인 정보 기억
         </label>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-cancel-modal" onclick="closeLogin()">취소</button>
-        <button class="btn btn-save-modal" id="btnDoLogin" onclick="doLogin()">로그인</button>
+        <button type="button" class="btn btn-cancel-modal" onclick="closeLogin()">취소</button>
+        <button type="submit" class="btn btn-save-modal" id="btnDoLogin">로그인</button>
       </div>
+      </form>
     </div>
   </div>
 
@@ -1377,6 +1380,17 @@
     let auth = loadAuth();
     document.body.classList.toggle("readonly", !auth);
 
+    // "이 기기에 로그인 정보 기억": 로그아웃해도 아이디·비밀번호를 남겨 두고 다음 로그인 창에 미리 채움
+    const SAVED_LOGIN = "rosterSavedLogin";
+    const SAVED_LOGIN_OFF = "rosterSavedLoginOff";
+    function loadSavedLogin() {
+      try {
+        const a = JSON.parse(localStorage.getItem(SAVED_LOGIN) || "null");
+        if (a && a.user && a.pw) return a;
+      } catch (e) {}
+      return null;
+    }
+
     function loadAuth() {
       try {
         const a = JSON.parse(localStorage.getItem("rosterAuth") || sessionStorage.getItem("rosterAuth") || "null");
@@ -1566,10 +1580,13 @@
         if (confirm(`${auth.user} 계정에서 로그아웃하시겠습니까?`)) logout();
         return;
       }
-      document.getElementById("lUser").value = "";
-      document.getElementById("lPw").value = "";
+      // 기억해 둔 로그인 정보가 있으면 미리 채워 둠
+      const saved = loadSavedLogin();
+      document.getElementById("lUser").value = saved ? saved.user : "";
+      document.getElementById("lPw").value = saved ? saved.pw : "";
+      document.getElementById("lRemember").checked = saved ? true : localStorage.getItem(SAVED_LOGIN_OFF) !== "1";
       document.getElementById("loginModal").classList.add("show");
-      setTimeout(() => document.getElementById("lUser").focus(), 50);
+      setTimeout(() => document.getElementById(saved ? "btnDoLogin" : "lUser").focus(), 50);
     }
 
     function closeLogin() {
@@ -1592,8 +1609,19 @@
         if (!res.ok) throw new Error((await sbError(res)).text);
         if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
         auth = { user, pw };
-        const store = document.getElementById("lRemember").checked ? localStorage : sessionStorage;
-        store.setItem("rosterAuth", JSON.stringify(auth));
+        const remember = document.getElementById("lRemember").checked;
+        (remember ? localStorage : sessionStorage).setItem("rosterAuth", JSON.stringify(auth));
+        if (remember) {
+          localStorage.setItem(SAVED_LOGIN, JSON.stringify(auth));
+          localStorage.removeItem(SAVED_LOGIN_OFF);
+        } else {
+          localStorage.removeItem(SAVED_LOGIN);
+          localStorage.setItem(SAVED_LOGIN_OFF, "1");
+        }
+        // 브라우저 비밀번호 저장 기능에도 알려 줌 (지원하는 브라우저만)
+        if (remember && window.PasswordCredential) {
+          try { navigator.credentials.store(new PasswordCredential({ id: user, password: pw })).catch(() => {}); } catch (e) {}
+        }
         const thenSave = pendingSaveAfterLogin;
         const thenMsg = pendingMsgAfterLogin;
         closeLogin();
@@ -1619,8 +1647,8 @@
       if (!silent) showToast("로그아웃되었습니다.");
     }
 
-    document.getElementById("lPw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
-    document.getElementById("lUser").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("lPw").focus(); });
+    // 비밀번호 칸에서 Enter = 폼 제출(로그인). 아이디 칸에서 Enter = 비밀번호 칸으로 이동
+    document.getElementById("lUser").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("lPw").focus(); } });
 
     window.addEventListener("beforeunload", e => {
       if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
@@ -2074,7 +2102,7 @@
         ? "정규좌담회 참석한 달 (콤마로 구분)" : "참석한 달 (콤마로 구분, 최대 10개)";
       // 로그인 전에는 보기만 가능
       const ro = !auth;
-      document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select").forEach(el => { el.disabled = ro; });
+      document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select, #memberModal .modal-body textarea").forEach(el => { el.disabled = ro; });
       document.getElementById("memberFooter").innerHTML = ro
         ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">로그인하면 수정할 수 있어요</span>
            <button class="btn btn-cancel-modal" onclick="closeModal()">닫기</button>`
@@ -2110,12 +2138,12 @@
       m.connection = document.getElementById("mConnection").value.trim();
       if (modalKey === "newMembers") {
         // 회우: 참석한 달을 저장하고, 달을 입력했으면 참석 횟수도 그 개수로 맞춤
-        const months = document.getElementById("mMonths").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 12);
+        const months = document.getElementById("mMonths").value.split(/[,\n]/).map(s => s.trim()).filter(Boolean).slice(0, 12);
         m.slots = months;
         m.count = months.length;
       } else {
         const rawMonths = document.getElementById("mMonths").value;
-        const parsed = rawMonths.split(",").map(s => s.trim()).filter(Boolean).slice(0, 10);
+        const parsed = rawMonths.split(/[,\n]/).map(s => s.trim()).filter(Boolean).slice(0, 10);
         const newSlots = ["", "", "", "", "", "", "", "", "", ""];
         for (let i = 0; i < parsed.length; i++) {
           newSlots[i] = parsed[i];
