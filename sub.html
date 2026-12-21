@@ -2062,7 +2062,7 @@
       const monthsInput = document.getElementById("mMonths");
       monthsGroup.style.display = "flex";
       monthsInput.value = (m.slots || []).map(s => (s || "").trim()).filter(Boolean).join(", ");
-      // 회우는 1년 12달까지, 입력한 달 수가 참석 횟수가 됨
+      // 회우는 1년 12달까지, 입력한 달 수가 참석 횟수로 자동 표시됨
       document.getElementById("mMonthsLabel").textContent = key === "newMembers"
         ? "정규좌담회 참석한 달 (콤마로 구분)" : "참석한 달 (콤마로 구분, 최대 10개)";
       // 로그인 전에는 보기만 가능
@@ -2104,9 +2104,8 @@
       if (modalKey === "newMembers") {
         // 회우: 참석한 달을 저장하고, 달을 입력했으면 참석 횟수도 그 개수로 맞춤
         const months = document.getElementById("mMonths").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 12);
-        const had = (m.slots || []).some(v => v && String(v).trim());
         m.slots = months;
-        if (months.length || had) m.count = months.length;
+        m.count = months.length;
       } else {
         const rawMonths = document.getElementById("mMonths").value;
         const parsed = rawMonths.split(",").map(s => s.trim()).filter(Boolean).slice(0, 10);
@@ -2166,7 +2165,7 @@
                   </select>
                 </td>
                 <td class="col-name"><span class="name-link" title="클릭하여 상세 정보 보기/편집" onclick="openModal('newMembers', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
-                <td class="col-cnt"><input type="number" min="0" style="width:52px;font-weight:800;color:#1a4d8f;" value="${m.count !== undefined ? m.count : 0}" onchange="updateNewMemberField(${idx}, 'count', Number(this.value))" /></td>
+                <td class="col-cnt" style="font-weight:800;color:#1a4d8f;">${nmCount(m)}</td>
                 <td class="del-col col-del"><button class="btn-del" title="행 삭제" onclick="deleteNewMemberRow(${idx})">×</button></td>
               </tr>
             `).join("");
@@ -2207,6 +2206,12 @@
       applyReadonly();
     }
 
+    // 회우 참석 횟수 = 팝업에 입력한 참석한 달 개수 (달 정보가 없는 예전 자료만 저장된 횟수 사용)
+    function nmCount(m) {
+      if (Array.isArray(m.slots)) return m.slots.filter(v => v && String(v).trim()).length;
+      return Number(m.count) || 0;
+    }
+
     function updateNewMemberField(idx, field, value) {
       state.newMembers[idx][field] = value;
       renderNewMembers();
@@ -2223,6 +2228,7 @@
         group: "",
         name: "신규회원",
         count: 0,
+        slots: [],
         actPray: "",
         connection: ""
       });
