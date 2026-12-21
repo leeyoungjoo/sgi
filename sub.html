@@ -274,10 +274,13 @@
     .district-block {
       margin-bottom: 16px;
     }
-    .cur-month-note { font-size: 0.8rem; color: #6b7280; margin-top: 18px; }
-    .cur-month-note b { color: #6b7280; }
+    .cur-month-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 18px; padding: 9px 14px; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: #78350f; }
+    .cur-month-note .cmn-item { display: inline-flex; align-items: center; gap: 6px; }
+    .cur-month-note .cmn-chip { display: inline-block; padding: 1px 8px; border-radius: 6px; background: #fff; border: 1px solid #e5e7eb; font-weight: 800; }
+    .cur-month-note .cmn-chip.gray { color: #9ca3af; }
+    .cur-month-note .cmn-chip.green { color: #10b981; }
     @media print { .cur-month-note { display: none !important; } }
-    @media (max-width: 768px) { .cur-month-note { font-size: 0.76rem; } }
+    @media (max-width: 768px) { .cur-month-note { font-size: 0.8rem; padding: 8px 10px; gap: 4px 10px; } }
     .district-subtitle {
       font-size: 0.98rem;
       font-weight: 800;
@@ -733,7 +736,7 @@
       transition: background 0.15s;
     }
     /* 이번 달 참석자 이름: 연고자(#9ca3af)보다 약간 진한 회색 (화면에서만) */
-    @media screen { .name-link.cur-month { color: #6b7280; } }
+    @media screen { .name-link.cur-month { color: #9ca3af; } .name-link.done10 { color: #10b981; } }
     .name-link:hover {
       background: #dbeafe;
       text-decoration: underline;
@@ -979,7 +982,7 @@
     <!-- 4부/청년부 섹션 -->
     <div id="section-regular" style="display: block;">
       <!-- 4부 명단 섹션 -->
-      <div class="cur-month-note">※ <span id="curMonthLabel">이번 달</span> 참석자는 이름이 <b>회색</b>으로 표시됩니다</div>
+      <div class="cur-month-note"><span class="cmn-item">📌 <span id="curMonthLabel">이번 달</span> 참석자 <span class="cmn-chip gray">이름</span></span><span class="cmn-item">🏆 10회 달성자 <span class="cmn-chip green">이름</span></span></div>
       <div class="section-header" style="margin-top:4px;">
         <div class="section-title">1. 4부 도전 명단</div>
       </div>
@@ -1842,7 +1845,7 @@
                       ${["장년부", "여성부", "남자부", "여자부"].map(d => `<option value="${d}" class="${getDeptClass(d)}" ${m.dept===d?'selected':''}>${d}</option>`).join("")}
                     </select>
                   </td>
-                  <td class="col-name"><span class="name-link${attendedThisMonth(m) ? " cur-month" : ""}" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn conn-mp"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
+                  <td class="col-name"><span class="name-link${cnt >= 10 ? " done10" : attendedThisMonth(m) ? " cur-month" : ""}" title="클릭하여 활동자·기원자·연고자·참석월 정보 보기/편집" onclick="openModal('${key}', ${idx})">${m.name}</span>${(m.connection || "").trim() ? `<span class="nm-conn conn-mp"> (${escapeHtml(m.connection.trim())})</span>` : ''}${getActPray(m) ? `<span class="print-actpray">(${getActPray(m)})</span>` : ''}</td>
                   ${slotCells}
                   <td class="col-cnt" style="font-weight:800;color:${cnt >= 10 ? '#10b981' : '#1a4d8f'};">${cnt}</td>
                   <td class="pct-cell col-pct">
