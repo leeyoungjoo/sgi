@@ -274,6 +274,14 @@
     .district-block {
       margin-bottom: 16px;
     }
+    .cur-month-note { font-size: 0.8rem; color: #6b7280; text-align: right; }
+    .cur-month-note b { color: #6b7280; }
+    @media print { .cur-month-note { display: none !important; } }
+    @media (max-width: 768px) {
+      .section-header:has(.cur-month-note) { flex-wrap: wrap; row-gap: 2px; }
+      .section-header .section-title { white-space: nowrap; }
+      .cur-month-note { width: 100%; text-align: left; font-size: 0.76rem; }
+    }
     .district-subtitle {
       font-size: 0.98rem;
       font-weight: 800;
@@ -977,6 +985,7 @@
       <!-- 4부 명단 섹션 -->
       <div class="section-header">
         <div class="section-title">1. 4부 도전 명단</div>
+        <div class="cur-month-note">※ <span id="curMonthLabel">이번 달</span> 참석자는 이름이 <b>회색</b>으로 표시됩니다</div>
       </div>
       <div id="container-fourBu"></div>
 
@@ -2214,6 +2223,12 @@
       });
       applyReadonly();
     }
+
+    // 안내 문구에 이번 달 표시 (예: 12월)
+    (function () {
+      const el = document.getElementById("curMonthLabel");
+      if (el) el.textContent = `이번 달(${new Date().getMonth() + 1}월)`;
+    })();
 
     // 이번 달(오늘 기준)에 참석했는지: 참석한 달에 "YY.MM"이 있으면 true (26.1 / 26.01 모두 인정)
     function attendedThisMonth(m) {
