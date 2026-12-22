@@ -2626,6 +2626,19 @@
         const list = [...new Set(row.querySelector("input").value.split(",").map(v => v.trim()).filter(Boolean))];
         if (list.length) groups[row.dataset.dist] = list;
       });
+      // 같은 위치의 반 이름이 바뀌었으면 그 지구 회원의 반도 따라 바꿈 (예전 이름이 따로 남지 않게)
+      const oldGroups = state.config.groups || {};
+      newD.forEach(d => {
+        const oldName = Object.keys(renames).find(o => renames[o] === d) || d;
+        const before = oldGroups[oldName] || [], after = groups[d] || [];
+        const gRen = {};
+        before.forEach((g, j) => { if (after[j] && after[j] !== g && !after.includes(g)) gRen[g] = after[j]; });
+        if (!Object.keys(gRen).length) return;
+        ["fourBu", "youth", "newMembers"].forEach(k => state[k].forEach(m => {
+          const g = (m.group || "").trim();
+          if (m.district === d && gRen[g]) m.group = gRen[g];
+        }));
+      });
       state.config = { ...state.config, districts: newD, groups, target4: num("cTarget4") ?? 30, targetYM: num("cTargetYM"), targetYF: num("cTargetYF") };
       closeConfig();
       renderTabs();
