@@ -2654,7 +2654,7 @@
       const tabs = ["전체", ...DISTRICTS];
       const el = document.getElementById("districtTabs");
       el.innerHTML = tabs.map(d =>
-        `<button class="tab-btn${d === currentDistrict ? " active" : ""}" data-district="${escapeHtml(d)}">${escapeHtml(d)}</button>`
+        `<button class="tab-btn${d === currentDistrict ? " active" : ""}" data-district="${escapeHtml(d)}">${escapeHtml(/^\d+$/.test(d) ? d + "지구" : d)}</button>`
       ).join("");
       el.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
