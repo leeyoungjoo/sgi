@@ -756,6 +756,15 @@
     .modal-overlay.show {
       display: flex;
     }
+    /* 휴대폰 자판이 떠도 팝업이 가려지지 않게: 팝업 배경을 '실제로 보이는 화면'(visualViewport) 크기에 맞추고,
+       팝업은 그 안에 들어가도록 줄어들며 내용은 팝업 안에서 스크롤 */
+    .modal-overlay { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
+    .modal-box { display: flex; flex-direction: column; max-height: 100%; }
+    .modal-box > .modal-header, .modal-box .modal-footer { flex-shrink: 0; }
+    .modal-box > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+    .modal-box .modal-body { min-height: 0; flex: 0 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    body.kb-open .modal-overlay { align-items: flex-start; padding: 8px 12px; }
+    body.kb-open #msgModal .modal-body, body.kb-open #configModal .modal-body, body.kb-open #memberModal .modal-body { max-height: none; }
     .modal-box {
       background: #fff;
       border-radius: 14px;
@@ -1656,6 +1665,36 @@
       renderAll();  // 보기 전용으로
       if (!silent) showToast("로그아웃되었습니다.");
     }
+
+    /* 휴대폰 자판 대응: 자판이 뜨면 보이는 화면 높이가 줄어듦 → 팝업 배경을 그 높이에 맞추고,
+       입력칸이 자판에 가리지 않도록 팝업 안에서 스크롤해 보여 줌 */
+    (function keepFocusedInputVisible() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const sync = () => {
+        const root = document.documentElement.style;
+        root.setProperty("--vv-h", vv.height + "px");
+        root.setProperty("--vv-top", vv.offsetTop + "px");
+        document.body.classList.toggle("kb-open", window.innerHeight - vv.height > 120);
+      };
+      vv.addEventListener("resize", sync);
+      vv.addEventListener("scroll", sync);
+      sync();
+      const reveal = el => {
+        if (!el || !el.closest || !el.closest(".modal-overlay.show")) return;
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+      };
+      document.addEventListener("focusin", e => {
+        if (!e.target.matches("input, textarea, select")) return;
+        // 자판이 다 올라온 뒤(화면 크기가 바뀐 뒤)에 한 번 더 맞춤
+        setTimeout(() => reveal(e.target), 50);
+        setTimeout(() => reveal(document.activeElement), 400);
+      });
+      vv.addEventListener("resize", () => {
+        const el = document.activeElement;
+        if (el && el.matches && el.matches("input, textarea")) setTimeout(() => reveal(el), 50);
+      });
+    })();
 
     // 비밀번호 칸에서 Enter = 폼 제출(로그인). 아이디 칸에서 Enter = 비밀번호 칸으로 이동
     document.getElementById("lUser").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("lPw").focus(); } });
