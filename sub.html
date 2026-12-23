@@ -212,6 +212,11 @@
     .msg-form { border-top: 1px dashed #e5e7eb; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
     .msg-form select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; }
     .msg-count { font-size: 12px; color: #64748b; text-align: right; }
+    .msg-form input[type="text"] { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; box-sizing: border-box; }
+    .msg-icon.slogan { background: #fff4e5; fill: #ea8a1a; }
+    .msg-icon.goal { background: #e8f0fe; fill: #3b6fd8; }
+    .msg-line.slogan .msg-text { font-weight: 700; color: #1e3a5f; }
+    .cfg-link { font-weight: 700; color: #1a4d8f; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .sync-bar.bottom { margin: 16px 0 0; }
     #msgModal .modal-body, #configModal .modal-body, #memberModal .modal-body { max-height: 70vh; overflow-y: auto; }
     .print-only { display: none; }
@@ -912,7 +917,7 @@
     @media (max-width: 768px) {
       /* 입력칸 글자 16px 이상: 아이폰에서 입력할 때 화면이 확대되지 않음 */
       input[type="text"], input[type="number"], input[type="password"], input[type="search"], input:not([type]),
-      textarea, select, select.dept-select, td input.slot-input, .msg-form select { font-size: 16px !important; }
+      textarea, select, select.dept-select, td input.slot-input, .msg-form select, .msg-form input[type="text"] { font-size: 16px !important; }
       .name-link { font-size: 1.05rem !important; }
       td.col-cnt { font-size: 1.05rem !important; }
       td.col-no, td.col-group input[type="text"], td.col-group select.group-select, td.col-dept select.dept-select { font-size: 0.8rem !important; }
@@ -952,7 +957,7 @@
       </div>
     </div>
 
-    <!-- 지부간부 메시지 -->
+    <!-- 슬로건 (누르면 슬로건·지부 목표 팝업) -->
     <div class="msg-board" id="msgBoard" role="button" tabindex="0" onclick="openMessages()" onkeydown="if(event.key==='Enter')openMessages()">
       <div id="msgLines"><div class="msg-empty">불러오는 중...</div></div>
     </div>
@@ -1139,27 +1144,25 @@
   <div class="modal-overlay" id="msgModal" onclick="if(event.target===this) closeMessages()">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>지부간부 메시지</h3>
+        <h3>슬로건 · 지부 목표</h3>
         <button class="modal-close" onclick="closeMessages()" title="닫기">×</button>
       </div>
       <div class="modal-body">
         <div id="msgView" style="display:flex;flex-direction:column;gap:10px;"></div>
         <div class="msg-form" id="msgForm">
           <div class="form-group">
-            <label for="msgRole">작성자</label>
-            <select id="msgRole" onchange="fillMessageForm()">
-              <option value="leader">지부장</option>
-              <option value="women">지부여성부장</option>
-            </select>
+            <label for="msgSlogan">슬로건</label>
+            <input type="text" id="msgSlogan" maxlength="80" placeholder="예: 근행창제로 전진! 절복으로 승리!" oninput="document.getElementById('sloganCount').textContent=this.value.length+' / 80'">
+            <div class="msg-count" id="sloganCount">0 / 80</div>
           </div>
           <div class="form-group">
-            <label for="msgText">메시지</label>
-            <textarea id="msgText" rows="4" maxlength="300" placeholder="지부 멤버에게 전할 메시지를 입력하세요" oninput="document.getElementById('msgCount').textContent=this.value.length+' / 300'"></textarea>
-            <div class="msg-count" id="msgCount">0 / 300</div>
+            <label for="msgGoal">지부 목표</label>
+            <textarea id="msgGoal" rows="5" maxlength="500" placeholder="지부 목표를 입력하세요" oninput="document.getElementById('goalCount').textContent=this.value.length+' / 500'"></textarea>
+            <div class="msg-count" id="goalCount">0 / 500</div>
           </div>
-          <p class="help">비우고 저장하면 해당 메시지가 지워집니다.</p>
+          <p class="help">비우고 저장하면 해당 내용이 지워집니다.</p>
         </div>
-        <p class="help" id="msgLoginNote">로그인하면 지부장·지부여성부장 메시지를 입력할 수 있습니다.</p>
+        <p class="help" id="msgLoginNote">로그인하면 슬로건과 지부 목표를 입력할 수 있습니다.</p>
       </div>
       <div class="modal-footer" id="msgFooter"></div>
     </div>
@@ -1612,6 +1615,7 @@
       document.getElementById("loginModal").classList.remove("show");
       pendingSaveAfterLogin = false;
       pendingMsgAfterLogin = false;
+      pendingConfigAfterLogin = false;
     }
 
     async function doLogin() {
@@ -1643,10 +1647,12 @@
         }
         const thenSave = pendingSaveAfterLogin;
         const thenMsg = pendingMsgAfterLogin;
+        const thenConfig = pendingConfigAfterLogin;
         closeLogin();
         renderAll();  // 편집 기능 켜기
         pendingMsgAfterLogin = false;
         if (thenMsg) openMessages();
+        else if (thenConfig) openConfig();
         updateSyncStatus();
         showToast("로그인되었습니다.");
         if (thenSave) saveRoster();
@@ -1846,7 +1852,7 @@
 
       let groups = [];
       if (key === "fourBu" && !DISTRICTS.length) {
-        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <b>⚙ 지부 설정</b>에서 지구를 추가하세요.</div>`;
+        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <a href="#" class="cfg-link" onclick="event.preventDefault(); openConfigFromNote()">⚙ 지부 설정</a>에서 지구를 추가하세요.</div>`;
         return;
       }
       if (key === "fourBu") {
@@ -2217,7 +2223,7 @@
       if (!state.newMembers) state.newMembers = [];
 
       if (!DISTRICTS.length) {
-        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <b>⚙ 지부 설정</b>에서 지구를 추가하세요.</div>`;
+        container.innerHTML = `<div class="empty-note">등록된 지구가 없습니다. <a href="#" class="cfg-link" onclick="event.preventDefault(); openConfigFromNote()">⚙ 지부 설정</a>에서 지구를 추가하세요.</div>`;
         return;
       }
       // 전체 탭: 모든 지구 / 지구 탭: 그 지구의 회우만
@@ -2390,17 +2396,19 @@
     });
 
 
-    /* ================= 지부간부 메시지 =================
-       state.messages = { leader: {text, at}, women: {text, at} }  (명단과 함께 서버에 저장) */
+    /* ================= 슬로건 · 지부 목표 =================
+       state.messages = { slogan: {text, at}, goal: {text, at} }  (명단과 함께 서버에 저장)
+       예전 지부장/지부여성부장 메시지(leader/women)는 슬로건이 없을 때 슬로건으로 보여 줌 */
     const MSG_ROLES = [
-      { key: "leader", label: "지부장" },
-      { key: "women", label: "지부여성부장" }
+      { key: "slogan", label: "슬로건", empty: "등록된 슬로건이 없습니다." },
+      { key: "goal", label: "지부 목표", empty: "등록된 지부 목표가 없습니다." }
     ];
     let pendingMsgAfterLogin = false;
-    // 지부장 = 남자, 지부여성부장 = 여자 사람 모양 아이콘
+    let pendingConfigAfterLogin = false;
     const MSG_ICON_SVG = {
-      leader: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M9.6 8.6h4.8a1.7 1.7 0 0 1 1.7 1.7v4.9h-1.7V21h-1.7v-5.3h-1.4V21H9.6v-5.8H7.9v-4.9a1.7 1.7 0 0 1 1.7-1.7z"/></svg>',
-      women: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M10.4 8.6h3.2c.7 0 1.3.5 1.5 1.1l2 6.3h-2.5V21h-1.6v-5h-2V21H9.4v-5H6.9l2-6.3c.2-.6.8-1.1 1.5-1.1z"/></svg>'
+      // 깃발 = 슬로건, 과녁 = 지부 목표
+      slogan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h1.8v18H5z"/><path d="M7.6 4h10.9l-2.6 4.2 2.6 4.3H7.6z"/></svg>',
+      goal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>'
     };
     function msgIcon(r) {
       return `<span class="msg-icon ${r.key}" title="${r.label}" role="img" aria-label="${r.label}">${MSG_ICON_SVG[r.key]}</span>`;
@@ -2411,28 +2419,34 @@
       return new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
+    // 표시할 값 (슬로건이 없으면 예전 간부 메시지로 대신)
+    function msgEntry(key) {
+      const msgs = (state && state.messages) || {};
+      if (msgs[key] && msgs[key].text) return msgs[key];
+      if (key === "slogan") return [msgs.leader, msgs.women].find(m => m && m.text) || null;
+      return null;
+    }
+
+    // 화면에는 슬로건만 보여 줌 (누르면 슬로건과 지부 목표 팝업)
     function renderMessages() {
       const box = document.getElementById("msgLines");
       if (!box || !state) return;
-      const msgs = state.messages || {};
-      const list = MSG_ROLES.filter(r => msgs[r.key] && msgs[r.key].text);
-      if (!list.length) {
-        box.innerHTML = `<div class="msg-empty"><span>지부간부 메시지가 없습니다.${auth ? " 눌러서 작성하세요." : ""}</span><span class="msg-chev">›</span></div>`;
+      const sl = msgEntry("slogan");
+      if (!sl) {
+        const hasGoal = !!msgEntry("goal");
+        box.innerHTML = `<div class="msg-empty"><span>${hasGoal ? "슬로건이 없습니다. 눌러서 지부 목표를 보세요." : "등록된 슬로건이 없습니다." + (auth ? " 눌러서 작성하세요." : "")}</span><span class="msg-chev">›</span></div>`;
         return;
       }
-      box.innerHTML = list.map(r => {
-        const t = escapeHtml(msgs[r.key].text.replace(/\s*\n+\s*/g, " "));
-        return `<div class="msg-line">${msgIcon(r)}<div class="msg-text">${t}</div><span class="msg-chev">›</span></div>`;
-      }).join("");
+      const t = escapeHtml(sl.text.replace(/\s*\n+\s*/g, " "));
+      box.innerHTML = `<div class="msg-line slogan">${msgIcon(MSG_ROLES[0])}<div class="msg-text">${t}</div><span class="msg-chev">›</span></div>`;
     }
 
     function openMessages() {
-      const msgs = (state && state.messages) || {};
       document.getElementById("msgView").innerHTML = MSG_ROLES.map(r => {
-        const m = msgs[r.key];
+        const m = msgEntry(r.key);
         return `<div class="msg-card">
-          <div class="msg-card-head"><span class="msg-who">${msgIcon(r)}${r.label}</span><span class="msg-card-time">${m && m.text ? msgTime(m.at) : ""}</span></div>
-          <div class="msg-card-text ${m && m.text ? "" : "none"}">${m && m.text ? escapeHtml(m.text) : "등록된 메시지가 없습니다."}</div>
+          <div class="msg-card-head"><span class="msg-who">${msgIcon(r)}${r.label}</span><span class="msg-card-time">${m ? msgTime(m.at) : ""}</span></div>
+          <div class="msg-card-text ${m ? "" : "none"}">${m ? escapeHtml(m.text) : r.empty}</div>
         </div>`;
       }).join("");
       document.getElementById("msgForm").style.display = auth ? "flex" : "none";
@@ -2449,11 +2463,12 @@
     function closeMessages() { document.getElementById("msgModal").classList.remove("show"); }
 
     function fillMessageForm() {
-      const role = document.getElementById("msgRole").value;
-      const m = (state.messages || {})[role];
-      const ta = document.getElementById("msgText");
-      ta.value = m && m.text ? m.text : "";
-      document.getElementById("msgCount").textContent = ta.value.length + " / 300";
+      const sl = msgEntry("slogan"), gl = msgEntry("goal");
+      const si = document.getElementById("msgSlogan"), gi = document.getElementById("msgGoal");
+      si.value = sl ? sl.text.replace(/\s*\n+\s*/g, " ") : "";
+      gi.value = gl ? gl.text : "";
+      document.getElementById("sloganCount").textContent = si.value.length + " / 80";
+      document.getElementById("goalCount").textContent = gi.value.length + " / 500";
     }
 
     function loginForMessage() {
@@ -2464,19 +2479,35 @@
 
     async function saveMessage() {
       if (!auth) { loginForMessage(); return; }
-      const role = document.getElementById("msgRole").value;
-      const text = document.getElementById("msgText").value.trim();
-      const cur = (state.messages || {})[role];
-      if ((cur && cur.text || "") === text) { showToast("변경 사항이 없습니다."); return; }
-      if (!state.messages) state.messages = {};
-      if (text) state.messages[role] = { text, at: new Date().toISOString() };
-      else delete state.messages[role];
+      const vals = {
+        slogan: document.getElementById("msgSlogan").value.trim(),
+        goal: document.getElementById("msgGoal").value.trim()
+      };
+      const now = new Date().toISOString();
+      const curMsgs = state.messages || {};
+      const changed = MSG_ROLES.some(r => ((msgEntry(r.key) || {}).text || "") !== vals[r.key]);
+      const legacy = !!(curMsgs.leader || curMsgs.women);
+      if (!changed && !legacy) { showToast("변경 사항이 없습니다."); return; }
+      const next = {};
+      MSG_ROLES.forEach(r => {
+        if (!vals[r.key]) return;
+        const prev = msgEntry(r.key);
+        next[r.key] = prev && prev.text === vals[r.key] ? { text: vals[r.key], at: prev.at || now } : { text: vals[r.key], at: now };
+      });
+      state.messages = next;  // 예전 간부 메시지(leader/women)는 여기서 정리됨
       renderMessages();
       const btn = document.getElementById("btnMsgSave");
       if (btn) btn.disabled = true;
       await saveRoster();
       if (btn) btn.disabled = false;
       if (!isDirty()) { closeMessages(); renderMessages(); }
+    }
+
+    // 지구가 없을 때 안내문의 "지부 설정": 로그인돼 있으면 바로 설정 팝업, 아니면 로그인 후 열기
+    function openConfigFromNote() {
+      if (auth) { openConfig(); return; }
+      openLogin();
+      pendingConfigAfterLogin = true;
     }
 
 
