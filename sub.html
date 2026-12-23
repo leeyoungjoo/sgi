@@ -1451,8 +1451,28 @@
       delete d.config.targetY;
       if (!Array.isArray(d.config.districts)) d.config.districts = [];
       if (!d.messages || typeof d.messages !== "object" || Array.isArray(d.messages)) d.messages = {};
+      // 회원마다 고유번호(id): 동시에 저장했을 때 사람 단위로 합치는 데 씀.
+      // 예전 데이터는 같은 명단이면 누가 열어도 같은 번호가 나오도록 (명단·순서·이름으로) 만듦
+      ["fourBu", "youth", "newMembers"].forEach(k => {
+        const seen = new Set();
+        d[k].forEach((m, i) => {
+          if (!m || typeof m !== "object") return;
+          if (!m.id || seen.has(m.id)) {
+            let id = `${k[0]}${i}-${hashStr(`${m.name || ""}|${m.district || ""}|${m.group || ""}`)}`;
+            while (seen.has(id)) id += "x";
+            m.id = id;
+          }
+          seen.add(m.id);
+        });
+      });
       return d;
     }
+    function hashStr(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    }
+    function newMemberId() { return "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
     async function fetchRemote() {
       // branch 파라미터는 영문 코드(ido) 또는 지부 이름(이도지부) 모두 허용
@@ -1565,30 +1585,76 @@
       });
       return { dist, group };
     }
+    const LIST_KEYS = ["fourBu", "youth", "newMembers"];
+    // 명단 하나를 사람(id) 단위로 합침. base=내가 불러왔던 명단, mine=내 화면, theirs=서버 최신
+    function mergeList(base, mine, theirs, label, conflicts) {
+      const J = x => JSON.stringify(x);
+      const byId = arr => new Map((arr || []).map(m => [m.id, m]));
+      const B = byId(base), M = byId(mine), T = byId(theirs);
+      const pick = { mine: new Map(), theirs: new Map() };  // id → 최종 행(null=삭제), 충돌 시 고를 두 경우
+      const ids = new Set([...B.keys(), ...M.keys(), ...T.keys()]);
+      ids.forEach(id => {
+        const b = B.get(id), m = M.get(id), t = T.get(id);
+        let res, conflict = false;
+        if (!b) res = m || t;                                // 새로 추가된 사람 (한쪽에만 있음)
+        else if (J(m) === J(b)) res = t;                     // 내가 안 건드림 → 최신(수정·삭제 포함)
+        else if (J(t) === J(b) || J(m) === J(t)) res = m;    // 다른 사람이 안 건드림 → 내 것
+        else conflict = true;                                // 둘 다 같은 사람을 다르게 고침
+        if (conflict) {
+          conflicts.push(`${label}: ${(m || t || b).name || "(이름 없음)"}`);
+          pick.mine.set(id, m || null); pick.theirs.set(id, t || null);
+        } else { pick.mine.set(id, res || null); pick.theirs.set(id, res || null); }
+      });
+      // 순서: 내가 순서를 바꿨고 다른 사람은 안 바꿨으면 내 순서, 아니면 최신 순서. 다른 쪽에서 추가된 사람은 그쪽 바로 앞 사람 뒤에 넣음
+      const order = arr => (arr || []).map(x => x.id).filter(id => B.has(id));
+      const common = l => l.filter(id => M.has(id) && T.has(id) && B.has(id));
+      const baseO = J(common(order(base))), useMine = J(common(order(mine))) !== baseO && J(common(order(theirs))) === baseO;
+      const primary = useMine ? mine : theirs, secondary = useMine ? theirs : mine;
+      const build = which => {
+        const list = (primary || []).map(x => x.id);
+        let prev = null;
+        (secondary || []).forEach(x => {
+          if (!list.includes(x.id)) { const at = prev === null ? 0 : list.indexOf(prev) + 1; list.splice(at, 0, x.id); }
+          prev = x.id;
+        });
+        [...ids].forEach(id => { if (!list.includes(id)) list.push(id); });
+        return list.map(id => pick[which].get(id)).filter(Boolean);
+      };
+      return { mine: build("mine"), theirs: build("theirs") };
+    }
     async function mergeWithRemote() {
       const base = savedJson ? JSON.parse(savedJson) : {};
       const remote = await fetchRemote();
-      const merged = { ...remote.data };
-      const both = [];
+      const mergedMine = { ...remote.data }, mergedTheirs = { ...remote.data };
+      const conflicts = [];
       new Set([...Object.keys(state), ...Object.keys(remote.data)]).forEach(k => {
         const mine = JSON.stringify(state[k]), was = JSON.stringify(base[k]), theirs = JSON.stringify(remote.data[k]);
-        if (mine === was) return;               // 내가 안 바꾼 항목: 최신 내용 유지
-        if (theirs !== was && theirs !== mine) both.push(k);  // 둘 다 바꾼 항목
-        merged[k] = state[k];
+        if (mine === was) return;                         // 내가 안 바꾼 항목: 최신 내용 유지
+        if (theirs === was || theirs === mine) { mergedMine[k] = mergedTheirs[k] = state[k]; return; }
+        if (LIST_KEYS.includes(k)) {                      // 명단: 사람 단위로 합침
+          const r = mergeList(base[k], state[k], remote.data[k], MERGE_LABELS[k] || k, conflicts);
+          mergedMine[k] = r.mine; mergedTheirs[k] = r.theirs;
+        } else {                                          // 지부 설정·슬로건: 통째로 비교
+          conflicts.push(MERGE_LABELS[k] || k);
+          mergedMine[k] = state[k];
+        }
       });
-      // 내가 지부 설정에서 지구·반 이름을 바꿨으면, 최신 명단에서 가져온 회원에게도 같은 이름 변경을 적용
-      if (JSON.stringify(state.config) !== JSON.stringify(base.config) && base.config) {
+      // 내가 지부 설정에서 지구·반 이름을 바꿨으면, 다른 사람이 넣은 회원에게도 같은 이름 변경을 적용
+      if (base.config && JSON.stringify(state.config) !== JSON.stringify(base.config)) {
         const ren = nameRenames(base.config, state.config);
-        ["fourBu", "youth", "newMembers"].forEach(k => {
-          if (merged[k] === state[k] || !Array.isArray(merged[k])) return;
-          merged[k] = merged[k].map(m => {
-            const d = ren.dist[m.district] || m.district;
-            const g = ((ren.group[d] || {})[(m.group || "").trim()]) || m.group;
-            return d === m.district && g === m.group ? m : { ...m, district: d, group: g };
+        [mergedMine, mergedTheirs].forEach(mg => {
+          if (JSON.stringify(mg.config) !== JSON.stringify(state.config)) return;
+          LIST_KEYS.forEach(k => {
+            if (!Array.isArray(mg[k])) return;
+            mg[k] = mg[k].map(m => {
+              const d = ren.dist[m.district] || m.district;
+              const g = ((ren.group[d] || {})[(m.group || "").trim()]) || m.group;
+              return d === m.district && g === m.group ? m : { ...m, district: d, group: g };
+            });
           });
         });
       }
-      return { remote, merged, both };
+      return { remote, mergedMine, mergedTheirs, conflicts };
     }
 
     async function saveRoster() {
@@ -1614,17 +1680,14 @@
           const e = await sbError(res);
           if (e.code !== "conflict") throw e;
           const mg = await mergeWithRemote();
-          if (mg.both.length) {
+          let useMine = true;
+          if (mg.conflicts.length) {
             saving = false;
-            const names = mg.both.map(k => MERGE_LABELS[k] || k).join(", ");
-            if (!confirm(`다른 사람도 같은 부분(${names})을 먼저 수정해 저장했습니다.\n\n[확인] 이 부분만 내 수정 내용으로 저장 (나머지는 최신 내용 유지)\n[취소] 내 수정을 버리고 최신 명단 불러오기`)) {
-              applyRemote(mg.remote);
-              showToast("최신 명단을 불러왔습니다.");
-              return;
-            }
+            const list = mg.conflicts.slice(0, 8).join("\n· ") + (mg.conflicts.length > 8 ? `\n· 외 ${mg.conflicts.length - 8}건` : "");
+            useMine = confirm(`다른 사람도 같은 내용을 먼저 수정해 저장했습니다.\n\n· ${list}\n\n[확인] 위 항목은 내 수정 내용으로 저장\n[취소] 위 항목은 다른 사람 내용으로 두기\n(나머지 내 수정은 어느 쪽이든 함께 저장됩니다)`);
             saving = true;
           }
-          state = mg.merged;
+          state = useMine ? mg.mergedMine : mg.mergedTheirs;
           remoteVersion = mg.remote.version;
           savedJson = JSON.stringify(mg.remote.data);  // 다음 비교 기준 = 방금 받은 최신 명단
           renderTabs();
@@ -2155,6 +2218,7 @@
         ? (grpId || "남자부")
         : "여성부";
       state[key].push({
+        id: newMemberId(),
         no: state[key].length + 1,
         dept: dept,
         district: dist,
@@ -2384,6 +2448,7 @@
       if (!requireConfig()) return;
       const targetDist = dist || DISTRICTS[0] || "";
       state.newMembers.push({
+        id: newMemberId(),
         district: targetDist,
         dept: "여성부",
         group: "",
