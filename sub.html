@@ -1544,6 +1544,46 @@
 
     let pendingSaveAfterLogin = false;
 
+    // 저장 충돌 시 합치기: 마지막으로 불러온 명단(savedJson)과 비교해 내가 바꾼 항목만 최신 명단 위에 얹음
+    const MERGE_LABELS = { config: "지부 설정", fourBu: "4부 도전 명단", youth: "청년부 명단", newMembers: "회우 명단", messages: "슬로건·지부 목표" };
+    // 예전 설정 → 새 설정에서 같은 자리의 지구·반 이름이 바뀐 것 찾기 (applyConfig 와 같은 규칙)
+    function nameRenames(oldC, newC) {
+      const oldD = oldC.districts || [], newD = newC.districts || [];
+      const dist = {}, group = {};
+      oldD.forEach((d, i) => { if (newD[i] && newD[i] !== d && !newD.includes(d)) dist[d] = newD[i]; });
+      newD.forEach(d => {
+        const od = Object.keys(dist).find(o => dist[o] === d) || d;
+        const before = (oldC.groups || {})[od] || [], after = (newC.groups || {})[d] || [];
+        before.forEach((g, j) => { if (after[j] && after[j] !== g && !after.includes(g)) (group[d] = group[d] || {})[g] = after[j]; });
+      });
+      return { dist, group };
+    }
+    async function mergeWithRemote() {
+      const base = savedJson ? JSON.parse(savedJson) : {};
+      const remote = await fetchRemote();
+      const merged = { ...remote.data };
+      const both = [];
+      new Set([...Object.keys(state), ...Object.keys(remote.data)]).forEach(k => {
+        const mine = JSON.stringify(state[k]), was = JSON.stringify(base[k]), theirs = JSON.stringify(remote.data[k]);
+        if (mine === was) return;               // 내가 안 바꾼 항목: 최신 내용 유지
+        if (theirs !== was && theirs !== mine) both.push(k);  // 둘 다 바꾼 항목
+        merged[k] = state[k];
+      });
+      // 내가 지부 설정에서 지구·반 이름을 바꿨으면, 최신 명단에서 가져온 회원에게도 같은 이름 변경을 적용
+      if (JSON.stringify(state.config) !== JSON.stringify(base.config) && base.config) {
+        const ren = nameRenames(base.config, state.config);
+        ["fourBu", "youth", "newMembers"].forEach(k => {
+          if (merged[k] === state[k] || !Array.isArray(merged[k])) return;
+          merged[k] = merged[k].map(m => {
+            const d = ren.dist[m.district] || m.district;
+            const g = ((ren.group[d] || {})[(m.group || "").trim()]) || m.group;
+            return d === m.district && g === m.group ? m : { ...m, district: d, group: g };
+          });
+        });
+      }
+      return { remote, merged, both };
+    }
+
     async function saveRoster() {
       if (saving) return;
       if (!auth) {
@@ -1559,32 +1599,40 @@
       saving = true;
       btn.disabled = true;
       setSync("busy", "저장하는 중...");
+      let merged = false;
       try {
         let res = await callSave(false);
-        if (!res.ok) {
+        // 다른 사람이 먼저 저장했으면: 전체를 덮어쓰지 않고, 내가 바꾼 부분만 최신 명단에 합쳐서 다시 저장
+        for (let tries = 0; !res.ok && tries < 3; tries++) {
           const e = await sbError(res);
-          if (e.code === "conflict") {
+          if (e.code !== "conflict") throw e;
+          const mg = await mergeWithRemote();
+          if (mg.both.length) {
             saving = false;
-            if (confirm("다른 사람이 먼저 명단을 수정해 저장했습니다.\n\n[확인] 내 수정 내용으로 덮어쓰기\n[취소] 내 수정을 버리고 최신 명단 불러오기")) {
-              saving = true;
-              res = await callSave(true);
-              if (!res.ok) throw await sbError(res);
-            } else {
-              await loadRemote();
+            const names = mg.both.map(k => MERGE_LABELS[k] || k).join(", ");
+            if (!confirm(`다른 사람도 같은 부분(${names})을 먼저 수정해 저장했습니다.\n\n[확인] 이 부분만 내 수정 내용으로 저장 (나머지는 최신 내용 유지)\n[취소] 내 수정을 버리고 최신 명단 불러오기`)) {
+              applyRemote(mg.remote);
               showToast("최신 명단을 불러왔습니다.");
               return;
             }
-          } else {
-            throw e;
+            saving = true;
           }
+          state = mg.merged;
+          remoteVersion = mg.remote.version;
+          savedJson = JSON.stringify(mg.remote.data);  // 다음 비교 기준 = 방금 받은 최신 명단
+          renderTabs();
+          renderAll();
+          merged = true;
+          res = await callSave(false);
         }
+        if (!res.ok) throw await sbError(res);
         remoteVersion = await res.json();
         lastUpdatedAt = new Date().toISOString();
         savedJson = JSON.stringify(state);
         saving = false;
         updateSyncStatus();
         clearMovedRows();
-        showToast("저장되었습니다.");
+        showToast(merged ? "다른 사람이 저장한 최신 내용과 합쳐서 저장했습니다." : "저장되었습니다.");
       } catch (err) {
         saving = false;
         const text = err.text || err.message || String(err);
