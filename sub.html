@@ -1116,7 +1116,7 @@
       </div>
       <form id="loginForm" onsubmit="event.preventDefault(); doLogin();" autocomplete="on">
       <div class="modal-body">
-        <p class="help">지부 계정으로 로그인하면 명단을 보고 수정·저장할 수 있습니다.</p>
+        <p class="help">권 계정으로 로그인하면 명단을 볼 수 있습니다. 수정하려면 로그인 후 상단 <b>[편집]</b>을 누르고 지부 계정을 입력하세요.</p>
         <div class="form-group">
           <label for="lUser">아이디</label>
           <input type="text" id="lUser" name="username" autocomplete="username" autocapitalize="off">
@@ -1132,6 +1132,33 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-cancel-modal" onclick="closeLogin()">취소</button>
         <button type="submit" class="btn btn-save-modal" id="btnDoLogin">로그인</button>
+      </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 편집 전환: 지부 계정 확인 (로그인과 별개, 기억하지 않음) -->
+  <div class="modal-overlay" id="editModal" onclick="if(event.target===this) closeEditUnlock()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>편집 모드로 전환</h3>
+        <button class="modal-close" onclick="closeEditUnlock()" title="닫기">×</button>
+      </div>
+      <form id="editForm" onsubmit="event.preventDefault(); doEditUnlock();" autocomplete="off">
+      <div class="modal-body">
+        <p class="help"><b id="editBranchName">이 지부</b>의 지부 계정을 입력하면 편집할 수 있습니다. [편집 끝]을 누르면 다시 읽기 모드가 되고, 다음에 편집할 때 다시 입력해야 합니다.</p>
+        <div class="form-group">
+          <label for="eUser">지부 아이디</label>
+          <input type="text" id="eUser" autocomplete="off" autocapitalize="off">
+        </div>
+        <div class="form-group">
+          <label for="ePw">지부 비밀번호</label>
+          <input type="password" id="ePw" autocomplete="off">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel-modal" onclick="closeEditUnlock()">취소</button>
+        <button type="submit" class="btn btn-save-modal" id="btnDoEdit">편집 시작</button>
       </div>
       </form>
     </div>
@@ -1434,10 +1461,11 @@
     let auth = loadAuth();
     // 로그인해도 처음에는 읽기 전용. 상단 [편집]을 눌러야 편집 화면이 됨
     let editMode = false;
-    function canEditNow() { return !!auth && editMode; }
+    let editAuth = null;  // 편집용 지부 계정 (메모리에만, [편집 끝]이나 새로고침하면 사라짐)
+    function canEditNow() { return !!auth && editMode && !!editAuth; }
     function needEdit() {
       if (!auth) openLogin();
-      else showToast("상단 [편집] 버튼을 누르면 수정할 수 있습니다.");
+      else showToast("상단 [편집]을 누르고 지부 계정을 입력하면 수정할 수 있습니다.");
     }
     document.body.classList.toggle("readonly", !canEditNow());
 
@@ -1578,7 +1606,7 @@
       if (e) {
         e.style.display = auth ? "" : "none";
         e.textContent = editMode ? "✔ 편집 끝" : "✏️ 편집";
-        e.title = editMode ? "편집을 마치고 보기 화면으로" : "명단 수정하기";
+        e.title = editMode ? "편집을 마치고 읽기 모드로" : "지부 계정을 입력하고 명단 수정하기";
       }
     }
     function applyReadonly() {
@@ -1642,7 +1670,7 @@
       return fetch(`${SB_URL}/rest/v1/rpc/save_roster`, {
         method: "POST",
         headers: sbHeaders(),
-        body: JSON.stringify({ p_branch: BRANCH, p_user: auth.user, p_pw: auth.pw, p_data: state, p_version: remoteVersion, p_force: !!force })
+        body: JSON.stringify({ p_branch: BRANCH, p_user: editAuth.user, p_pw: editAuth.pw, p_data: state, p_version: remoteVersion, p_force: !!force })
       });
     }
 
@@ -1741,7 +1769,7 @@
         openLogin();
         return;
       }
-      if (!editMode) { needEdit(); return; }
+      if (!canEditNow()) { needEdit(); return; }
       if (savedJson !== null && !isDirty()) {
         showToast("변경 사항이 없습니다.");
         return;
@@ -1784,7 +1812,11 @@
       } catch (err) {
         saving = false;
         const text = err.text || err.message || String(err);
-        if (err.code === "login") { logout(true); }
+        if (err.code === "login") {  // 지부 계정이 바뀐 경우: 로그아웃하지 않고 읽기 모드로
+          editAuth = null; editMode = false; updateLoginButton(); renderAll();
+          alert("지부 계정이 바뀌어 저장하지 못했습니다. 수정 내용은 화면에 남아 있습니다. [편집]을 눌러 새 지부 계정을 입력한 뒤 다시 저장하세요.");
+          return;
+        }
         setSync("err", `저장 실패: ${text}`);
         alert(`저장 실패: ${text}`);
       } finally {
@@ -1794,20 +1826,60 @@
     }
 
     function setEditMode(on) {
-      editMode = !!on && !!auth;
+      editMode = !!on && !!auth && !!editAuth;
+      if (!editMode) editAuth = null;
       updateLoginButton();
       renderAll();
       updateSyncStatus();
     }
+    let afterEditUnlock = null;  // 편집 전환 후 이어서 할 일 (예: 지부 설정 열기)
+    function openEditUnlock(then) {
+      if (!auth) { openLogin(); return; }
+      afterEditUnlock = then || null;
+      document.getElementById("editBranchName").textContent = BRANCH_NAME || "이 지부";
+      document.getElementById("eUser").value = "";
+      document.getElementById("ePw").value = "";
+      document.getElementById("editModal").classList.add("show");
+      setTimeout(() => document.getElementById("eUser").focus(), 50);
+    }
+    function closeEditUnlock() {
+      document.getElementById("editModal").classList.remove("show");
+      afterEditUnlock = null;
+    }
+    async function doEditUnlock() {
+      const user = document.getElementById("eUser").value.trim();
+      const pw = document.getElementById("ePw").value;
+      if (!user || !pw) { showToast("지부 아이디와 비밀번호를 입력하세요."); return; }
+      const btn = document.getElementById("btnDoEdit");
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/check_branch_edit`, {
+          method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH, p_user: user, p_pw: pw })
+        });
+        if (!res.ok) throw new Error((await sbError(res)).text);
+        if (!(await res.json())) { alert("지부 아이디 또는 비밀번호가 올바르지 않습니다."); document.getElementById("ePw").value = ""; return; }
+        editAuth = { user, pw };
+        const then = afterEditUnlock;
+        closeEditUnlock();
+        setEditMode(true);
+        showToast("편집 화면입니다. 수정한 뒤 [저장]을 누르세요.");
+        if (then) then();
+      } catch (err) {
+        alert(`확인 실패: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
     async function toggleEdit() {
       if (!auth) { openLogin(); return; }
-      if (!editMode) { setEditMode(true); showToast("편집 화면입니다. 수정한 뒤 [저장]을 누르세요."); return; }
+      if (!editMode) { openEditUnlock(); return; }
       if (isDirty()) {
         if (!confirm("저장하지 않은 변경 사항이 있습니다.\n\n[확인] 저장하고 편집 끝내기\n[취소] 계속 편집하기")) return;
         await saveRoster();
         if (isDirty()) return;  // 저장 실패 시 편집 화면 유지
       }
       setEditMode(false);
+      showToast("읽기 모드로 돌아왔습니다.");
     }
 
     function openLogin() {
@@ -1867,9 +1939,8 @@
         }
         renderAll();  // 편집 기능 켜기
         pendingMsgAfterLogin = false;
-        if (thenConfig) setEditMode(true);
         if (thenMsg) openMessages();
-        else if (thenConfig) openConfig();
+        else if (thenConfig) openEditUnlock(openConfig);
         updateSyncStatus();
         showToast("로그인되었습니다.");
         if (thenSave) saveRoster();
@@ -1883,6 +1954,7 @@
     function logout(silent) {
       auth = null;
       editMode = false;
+      editAuth = null;
       localStorage.removeItem("rosterAuth");
       sessionStorage.removeItem("rosterAuth");
       closeModal();
@@ -2379,7 +2451,7 @@
       const ro = !canEditNow();
       document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select, #memberModal .modal-body textarea").forEach(el => { el.disabled = ro; });
       document.getElementById("memberFooter").innerHTML = ro
-        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">${auth ? "상단 [편집]을 누르면 수정할 수 있어요" : "로그인하면 수정할 수 있어요"}</span>
+        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">${auth ? "상단 [편집]을 누르고 지부 계정을 입력하면 수정할 수 있어요" : "로그인하면 수정할 수 있어요"}</span>
            <button class="btn btn-cancel-modal" onclick="closeModal()">닫기</button>`
         : `<button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
            <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
@@ -2433,7 +2505,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closeMessages(); }
+      if (e.key === "Escape") { closeModal(); closeMessages(); closeEditUnlock(); }
     });
 
 
@@ -2672,7 +2744,7 @@
       }).join("");
       document.getElementById("msgForm").style.display = canEditNow() ? "flex" : "none";
       document.getElementById("msgLoginNote").style.display = canEditNow() ? "none" : "block";
-      document.getElementById("msgLoginNote").textContent = auth ? "상단 [편집]을 누르면 슬로건과 지부 목표를 입력할 수 있습니다." : "로그인하면 슬로건과 지부 목표를 입력할 수 있습니다.";
+      document.getElementById("msgLoginNote").textContent = auth ? "상단 [편집]을 누르고 지부 계정을 입력하면 슬로건과 지부 목표를 입력할 수 있습니다." : "로그인하면 슬로건과 지부 목표를 입력할 수 있습니다.";
       document.getElementById("msgFooter").innerHTML = canEditNow()
         ? `<button class="btn btn-cancel-modal" onclick="closeMessages()">닫기</button>
            <button class="btn btn-save-modal" id="btnMsgSave" onclick="saveMessage()">저장</button>`
@@ -2701,7 +2773,7 @@
 
     async function saveMessage() {
       if (!auth) { loginForMessage(); return; }
-      if (!editMode) { needEdit(); return; }
+      if (!canEditNow()) { needEdit(); return; }
       const vals = {
         slogan: document.getElementById("msgSlogan").value.trim(),
         goal: document.getElementById("msgGoal").value.trim()
@@ -2728,7 +2800,7 @@
 
     // 지구가 없을 때 안내문의 "지부 설정": 로그인돼 있으면 바로 설정 팝업, 아니면 로그인 후 열기
     function openConfigFromNote() {
-      if (auth) { setEditMode(true); openConfig(); return; }
+      if (auth) { if (canEditNow()) openConfig(); else openEditUnlock(openConfig); return; }
       openLogin();
       pendingConfigAfterLogin = true;
     }
