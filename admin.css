@@ -62,6 +62,8 @@ a { color: #1d4ed8; }
 .list th, .list td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
 .list th { font-size: 0.8rem; color: var(--muted); }
 .list td.ops { text-align: right; white-space: nowrap; }
+.list .acc-in { width: 100%; min-width: 90px; padding: 6px 8px; }
+.list td:nth-child(-n+3), .list th:nth-child(-n+3) { white-space: nowrap; }
 .empty { color: var(--muted); font-size: 0.9rem; padding: 8px 0; }
 .msg { font-size: 0.85rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; display: none; }
 .msg.err { display: block; background: #fef2f2; color: var(--danger); }
@@ -76,4 +78,11 @@ a { color: #1d4ed8; }
   .branch-row .ops { grid-column: 1 / -1; justify-content: flex-end; }
   .col-head span:last-child { display: none; }
   input[type="text"], input[type="password"], select { font-size: 16px; }
+  /* 소속 없는 지부 표: 휴대폰에서는 지부마다 카드처럼 세로로 */
+  .list thead { display: none; }
+  .list, .list tbody, .list tr, .list td { display: block; width: 100%; }
+  .list tr { border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+  .list td { border: none; padding: 4px 0; }
+  .list td.ops { text-align: left; white-space: normal; display: flex; flex-wrap: wrap; gap: 6px; }
+  .list .acc-in::placeholder { color: #9ca3af; }
 }

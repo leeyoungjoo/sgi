@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1a4d8f">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
   <div class="header">
@@ -52,7 +52,7 @@
       </div>
 
       <div class="card">
-        <h2>소속 없는 지부 <span class="sub">명단 저장은 관리자 계정으로 합니다</span></h2>
+        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 그 지부 명단만 저장할 수 있는 계정 (처음에는 관리자 계정과 같음, pw는 바꿀 때만 입력)</span></h2>
         <div id="list"></div>
       </div>
     </div>
@@ -77,14 +77,17 @@
       if (!branches.length) { el.innerHTML = `<div class="empty">아직 소속 없는 지부가 없습니다.</div>`; return; }
       el.innerHTML = `
         <table class="list">
-          <thead><tr><th>지부명</th><th>branch명</th><th>인원</th><th></th></tr></thead>
+          <thead><tr><th>지부명</th><th>branch명</th><th>인원</th><th>지부 id</th><th>지부 pw</th><th></th></tr></thead>
           <tbody>
             ${branches.map((b, i) => `
               <tr>
                 <td><b>${esc(b.name)}</b></td>
                 <td><a href="${esc(pageUrl(b.branch))}" target="_blank">${esc(b.branch)}</a></td>
                 <td>${b.people}명</td>
+                <td><input type="text" class="acc-in" placeholder="지부 id" id="accU${i}" value="${esc(b.account || "")}" autocomplete="off" aria-label="${esc(b.name)} 지부 id"></td>
+                <td><input type="password" class="acc-in" id="accP${i}" placeholder="변경 시 입력" autocomplete="new-password" aria-label="${esc(b.name)} 지부 pw"></td>
                 <td class="ops">
+                  <button class="btn btn-sm btn-primary" onclick="saveAccount(${i})">계정 저장</button>
                   <button class="btn btn-sm" onclick="copyLink(${i})">주소 복사</button>
                   <button class="btn btn-sm" onclick="renameBranch(${i})">이름 변경</button>
                   <button class="btn btn-sm btn-danger" onclick="deleteBranch(${i})">삭제</button>
@@ -146,6 +149,21 @@
       }
     }
 
+    async function saveAccount(i) {
+      const b = branches[i];
+      const u = document.getElementById(`accU${i}`).value.trim();
+      const pw = document.getElementById(`accP${i}`).value;
+      if (!u) { showMsg("err", `${b.name}의 지부 id를 입력하세요.`); return; }
+      if (u === (b.account || "") && !pw) { showToast("바뀐 내용이 없습니다."); return; }
+      try {
+        await adminRpc("admin_set_branch_account", { p_branch: b.branch, p_acc_user: u, p_acc_pw: pw || null });
+        await load();
+        showMsg("ok", `${b.name} 지부 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
+        showToast("저장했습니다.");
+      } catch (e) {
+        showMsg("err", `저장하지 못했습니다: ${e.message}`);
+      }
+    }
     async function copyLink(i) {
       const url = pageUrl(branches[i].branch);
       try { await navigator.clipboard.writeText(url); showToast("주소를 복사했습니다."); }
