@@ -52,8 +52,23 @@
       </div>
 
       <div class="card">
-        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 권이 없는 지부라서 이 계정으로 로그인(읽기)하고, [편집]을 누를 때도 이 계정을 입력합니다. 새 지부는 id/pw를 정해 [계정 저장], 이미 있으면 pw는 바꿀 때만 입력</span></h2>
+        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 지부 화면에서 [편집]을 누를 때 입력하는 계정 (편집·저장용). 새 지부는 id/pw를 정해 [계정 저장], 이미 있으면 pw는 바꿀 때만 입력</span></h2>
         <div id="list"></div>
+      </div>
+      <div class="card">
+        <h2>읽기 계정 <span class="sub">소속 없는 모든 지부 화면에 로그인할 때 쓰는 계정 (읽기 모드 · 저장은 안 됨)</span></h2>
+        <div class="row2">
+          <div class="field">
+            <label for="saUser">id</label>
+            <input type="text" id="saUser" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="saPw">pw</label>
+            <input type="password" id="saPw" autocomplete="new-password" placeholder="변경 시 입력">
+            <span class="help">비워 두면 지금 비밀번호를 그대로 씁니다. 지부 계정과 다르게 정해야 읽기 계정만 아는 사람이 수정할 수 없습니다.</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnSaSave" onclick="saveStandaloneAccount()">읽기 계정 저장</button>
       </div>
     </div>
   </div>
@@ -63,12 +78,16 @@
   <script src="admin.js?v=1"></script>
   <script>
     let branches = [];
+    let standaloneAccount = "";
 
     const pageUrl = code => new URL(`sub.html?branch=${encodeURIComponent(code)}`, location.href).href;
 
     async function load() {
       const data = await adminRpc("admin_list");
       branches = data.standalone || [];
+      standaloneAccount = data.standalone_account || "";
+      document.getElementById("saUser").value = standaloneAccount;
+      document.getElementById("saPw").value = "";
       render();
     }
 
@@ -163,6 +182,25 @@
         showToast("저장했습니다.");
       } catch (e) {
         showMsg("err", `저장하지 못했습니다: ${e.message}`);
+      }
+    }
+    async function saveStandaloneAccount() {
+      const u = document.getElementById("saUser").value.trim();
+      const pw = document.getElementById("saPw").value;
+      if (!u) { showMsg("err", "읽기 계정 id를 입력하세요."); return; }
+      if (!standaloneAccount && !pw) { showMsg("err", "읽기 계정 pw를 입력하세요."); return; }
+      if (u === standaloneAccount && !pw) { showToast("바뀐 내용이 없습니다."); return; }
+      const btn = document.getElementById("btnSaSave");
+      btn.disabled = true;
+      try {
+        await adminRpc("admin_set_standalone_account", { p_acc_user: u, p_acc_pw: pw || null });
+        await load();
+        showMsg("ok", `읽기 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
+        showToast("저장했습니다.");
+      } catch (e) {
+        showMsg("err", `저장하지 못했습니다: ${e.message}`);
+      } finally {
+        btn.disabled = false;
       }
     }
     async function copyLink(i) {
