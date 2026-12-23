@@ -52,7 +52,7 @@
       </div>
 
       <div class="card">
-        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 그 지부 명단만 저장할 수 있는 계정 (처음에는 관리자 계정과 같음, pw는 바꿀 때만 입력)</span></h2>
+        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 그 지부 명단만 저장할 수 있는 계정 (새 지부는 id/pw를 정해 [계정 저장], 이미 있으면 pw는 바꿀 때만 입력)</span></h2>
         <div id="list"></div>
       </div>
     </div>
@@ -84,8 +84,8 @@
                 <td><b>${esc(b.name)}</b></td>
                 <td><a href="${esc(pageUrl(b.branch))}" target="_blank">${esc(b.branch)}</a></td>
                 <td>${b.people}명</td>
-                <td><input type="text" class="acc-in" placeholder="지부 id" id="accU${i}" value="${esc(b.account || "")}" autocomplete="off" aria-label="${esc(b.name)} 지부 id"></td>
-                <td><input type="password" class="acc-in" id="accP${i}" placeholder="변경 시 입력" autocomplete="new-password" aria-label="${esc(b.name)} 지부 pw"></td>
+                <td><input type="text" class="acc-in" placeholder="지부 id" id="accU${i}" value="${esc(b.account || "")}" ${b.account ? "" : 'style="border-color:#f59e0b"'} autocomplete="off" aria-label="${esc(b.name)} 지부 id"></td>
+                <td><input type="password" class="acc-in" id="accP${i}" placeholder="${b.account ? "변경 시 입력" : "pw 정하기"}" autocomplete="new-password" aria-label="${esc(b.name)} 지부 pw"></td>
                 <td class="ops">
                   <button class="btn btn-sm btn-primary" onclick="saveAccount(${i})">계정 저장</button>
                   <button class="btn btn-sm" onclick="copyLink(${i})">주소 복사</button>
@@ -116,7 +116,7 @@
         document.getElementById("bCode").value = "";
         document.getElementById("bLinkPreview").textContent = "주소: sub.html?branch=branch명";
         await load();
-        showMsg("ok", `${name}을(를) 만들었습니다. 주소: ${pageUrl(code)}`);
+        showMsg("ok", `${name}을(를) 만들었습니다. 아래 목록에서 지부 id/pw를 정하고 [계정 저장]을 누르세요. 주소: ${pageUrl(code)}`);
       } catch (e) {
         showMsg("err", `추가하지 못했습니다: ${e.message}`);
       } finally {
@@ -154,6 +154,7 @@
       const u = document.getElementById(`accU${i}`).value.trim();
       const pw = document.getElementById(`accP${i}`).value;
       if (!u) { showMsg("err", `${b.name}의 지부 id를 입력하세요.`); return; }
+      if (!b.account && !pw) { showMsg("err", `${b.name}은(는) 아직 지부 계정이 없습니다. pw도 입력하세요.`); return; }
       if (u === (b.account || "") && !pw) { showToast("바뀐 내용이 없습니다."); return; }
       try {
         await adminRpc("admin_set_branch_account", { p_branch: b.branch, p_acc_user: u, p_acc_pw: pw || null });
