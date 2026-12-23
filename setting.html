@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1a4d8f">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
   <div class="header">
@@ -58,6 +58,7 @@
         <button class="btn" onclick="addRegion()">+ 지역 추가</button>
         <p class="help" style="font-size:0.78rem;color:#6b7280;margin-top:10px;">
           · branch명은 지부 주소에 쓰이는 영문 이름입니다 (sub.html?branch=branch명). 만든 뒤에는 바꿀 수 없습니다.<br>
+          · <b>지부 id/pw</b>: 그 지부 명단만 저장할 수 있는 계정입니다. 처음에는 권 계정과 같고, pw는 바꿀 때만 입력하세요. 권 계정으로는 모든 지부를 그대로 저장할 수 있습니다.<br>
           · 목록에서 뺀 지부는 지워지지 않고 <b>소속 없는 지부</b>로 옮겨집니다 (명단은 그대로 남음).
         </p>
       </div>
@@ -100,7 +101,7 @@
         isNew: false, code: g.code, name: g.name, account: g.account || "",
         regions: names.map(n => ({
           name: n,
-          branches: (g.branches || []).filter(b => b.region === n).map(b => ({ branch: b.branch, name: b.name, isNew: false }))
+          branches: (g.branches || []).filter(b => b.region === n).map(b => ({ branch: b.branch, name: b.name, isNew: false, accUser: b.account || "", accPw: "" }))
         }))
       };
     }
@@ -160,11 +161,13 @@
             <button class="btn btn-icon" title="아래로" ${ri === n - 1 ? "disabled" : ""} onclick="moveRegion(${ri},1)">▼</button>
             <button class="btn btn-icon btn-danger" title="지역 빼기" onclick="removeRegion(${ri})">✕</button>
           </div>
-          <div class="col-head"><span>지부명</span><span>branch명 (영문)</span><span></span></div>
+          <div class="col-head"><span>지부명</span><span>branch명 (영문)</span><span>지부 id</span><span>지부 pw</span><span></span></div>
           ${r.branches.map((b, bi) => `
             <div class="branch-row">
               <input type="text" value="${esc(b.name)}" placeholder="예: 아라지부" oninput="cur.regions[${ri}].branches[${bi}].name=this.value">
               <input type="text" value="${esc(b.branch)}" placeholder="예: ara" ${b.isNew ? "" : "disabled"} oninput="cur.regions[${ri}].branches[${bi}].branch=this.value.trim().toLowerCase()">
+              <input type="text" value="${esc(b.accUser || "")}" placeholder="${b.isNew ? "비우면 권 계정" : ""}" autocomplete="off" title="이 지부 명단만 저장할 수 있는 아이디" oninput="cur.regions[${ri}].branches[${bi}].accUser=this.value">
+              <input type="password" value="${esc(b.accPw || "")}" placeholder="${b.isNew ? "비우면 권 계정" : "변경 시에만 입력"}" autocomplete="new-password" title="비워 두면 지금 비밀번호를 그대로 씁니다" oninput="cur.regions[${ri}].branches[${bi}].accPw=this.value">
               <div class="ops">
                 <button class="btn btn-icon" title="위로" ${bi === 0 ? "disabled" : ""} onclick="moveBranch(${ri},${bi},-1)">▲</button>
                 <button class="btn btn-icon" title="아래로" ${bi === r.branches.length - 1 ? "disabled" : ""} onclick="moveBranch(${ri},${bi},1)">▼</button>
@@ -199,7 +202,7 @@
       // 지부명·branch명 둘 다 빈 줄은 무시
       const regions = cur.regions.map(r => ({
         name: r.name.trim(),
-        branches: r.branches.filter(b => b.name.trim() || b.branch.trim()).map(b => ({ branch: b.branch.trim().toLowerCase(), name: b.name.trim() }))
+        branches: r.branches.filter(b => b.name.trim() || b.branch.trim()).map(b => ({ branch: b.branch.trim().toLowerCase(), name: b.name.trim(), acc_user: (b.accUser || "").trim(), acc_pw: b.accPw || "" }))
       }));
       return regions;
     }
