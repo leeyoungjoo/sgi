@@ -52,11 +52,11 @@
       </div>
 
       <div class="card">
-        <h2>소속 없는 지부 <span class="sub">지부 id/pw: 지부 화면에서 [편집]을 누를 때 입력하는 계정 (편집·저장용). 새 지부는 id/pw를 정해 [계정 저장], 이미 있으면 pw는 바꿀 때만 입력</span></h2>
+        <h2>소속 없는 지부 <span class="sub">편집모드 계정: 지부 화면에서 [편집]을 누를 때 입력하는 계정 (편집·저장용). 새 지부는 id/pw를 정해 [계정 저장], 이미 있으면 pw는 바꿀 때만 입력</span></h2>
         <div id="list"></div>
       </div>
       <div class="card">
-        <h2>읽기 계정 <span class="sub">소속 없는 모든 지부 화면에 로그인할 때 쓰는 계정 (읽기 모드 · 저장은 안 됨)</span></h2>
+        <h2>읽기모드 계정 <span class="sub">소속 없는 모든 지부 화면에 로그인할 때 쓰는 계정 (읽기 모드 · 저장은 안 됨)</span></h2>
         <div class="row2">
           <div class="field">
             <label for="saUser">id</label>
@@ -65,10 +65,10 @@
           <div class="field">
             <label for="saPw">pw</label>
             <input type="password" id="saPw" autocomplete="new-password" placeholder="변경 시 입력">
-            <span class="help">비워 두면 지금 비밀번호를 그대로 씁니다. 지부 계정과 다르게 정해야 읽기 계정만 아는 사람이 수정할 수 없습니다.</span>
+            <span class="help">비워 두면 지금 비밀번호를 그대로 씁니다. 편집모드 계정과 다르게 정해야 읽기모드 계정만 아는 사람이 수정할 수 없습니다.</span>
           </div>
         </div>
-        <button class="btn btn-primary" id="btnSaSave" onclick="saveStandaloneAccount()">읽기 계정 저장</button>
+        <button class="btn btn-primary" id="btnSaSave" onclick="saveStandaloneAccount()">읽기모드 계정 저장</button>
       </div>
     </div>
   </div>
@@ -96,14 +96,14 @@
       if (!branches.length) { el.innerHTML = `<div class="empty">아직 소속 없는 지부가 없습니다.</div>`; return; }
       el.innerHTML = `
         <table class="list">
-          <thead><tr><th>지부명</th><th>branch명</th><th>인원</th><th>지부 id</th><th>지부 pw</th><th></th></tr></thead>
+          <thead><tr><th>지부명</th><th>branch명</th><th>인원</th><th>편집모드 id</th><th>편집모드 pw</th><th></th></tr></thead>
           <tbody>
             ${branches.map((b, i) => `
               <tr>
                 <td><b>${esc(b.name)}</b></td>
                 <td><a href="${esc(pageUrl(b.branch))}" target="_blank">${esc(b.branch)}</a></td>
                 <td>${b.people}명</td>
-                <td><input type="text" class="acc-in" placeholder="지부 id" id="accU${i}" value="${esc(b.account || "")}" ${b.account ? "" : 'style="border-color:#f59e0b"'} autocomplete="off" aria-label="${esc(b.name)} 지부 id"></td>
+                <td><input type="text" class="acc-in" placeholder="편집모드 id" id="accU${i}" value="${esc(b.account || "")}" ${b.account ? "" : 'style="border-color:#f59e0b"'} autocomplete="off" aria-label="${esc(b.name)} 지부 id"></td>
                 <td><input type="password" class="acc-in" id="accP${i}" placeholder="${b.account ? "변경 시 입력" : "pw 정하기"}" autocomplete="new-password" aria-label="${esc(b.name)} 지부 pw"></td>
                 <td class="ops">
                   <button class="btn btn-sm btn-primary" onclick="saveAccount(${i})">계정 저장</button>
@@ -135,7 +135,7 @@
         document.getElementById("bCode").value = "";
         document.getElementById("bLinkPreview").textContent = "주소: sub.html?branch=branch명";
         await load();
-        showMsg("ok", `${name}을(를) 만들었습니다. 아래 목록에서 지부 id/pw를 정하고 [계정 저장]을 누르세요. 주소: ${pageUrl(code)}`);
+        showMsg("ok", `${name}을(를) 만들었습니다. 아래 목록에서 편집모드 계정을 정하고 [계정 저장]을 누르세요. 주소: ${pageUrl(code)}`);
       } catch (e) {
         showMsg("err", `추가하지 못했습니다: ${e.message}`);
       } finally {
@@ -172,13 +172,13 @@
       const b = branches[i];
       const u = document.getElementById(`accU${i}`).value.trim();
       const pw = document.getElementById(`accP${i}`).value;
-      if (!u) { showMsg("err", `${b.name}의 지부 id를 입력하세요.`); return; }
-      if (!b.account && !pw) { showMsg("err", `${b.name}은(는) 아직 지부 계정이 없습니다. pw도 입력하세요.`); return; }
+      if (!u) { showMsg("err", `${b.name}의 편집모드 id를 입력하세요.`); return; }
+      if (!b.account && !pw) { showMsg("err", `${b.name}은(는) 아직 편집모드 계정이 없습니다. pw도 입력하세요.`); return; }
       if (u === (b.account || "") && !pw) { showToast("바뀐 내용이 없습니다."); return; }
       try {
         await adminRpc("admin_set_branch_account", { p_branch: b.branch, p_acc_user: u, p_acc_pw: pw || null });
         await load();
-        showMsg("ok", `${b.name} 지부 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
+        showMsg("ok", `${b.name} 편집모드 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
         showToast("저장했습니다.");
       } catch (e) {
         showMsg("err", `저장하지 못했습니다: ${e.message}`);
@@ -187,15 +187,15 @@
     async function saveStandaloneAccount() {
       const u = document.getElementById("saUser").value.trim();
       const pw = document.getElementById("saPw").value;
-      if (!u) { showMsg("err", "읽기 계정 id를 입력하세요."); return; }
-      if (!standaloneAccount && !pw) { showMsg("err", "읽기 계정 pw를 입력하세요."); return; }
+      if (!u) { showMsg("err", "읽기모드 계정 id를 입력하세요."); return; }
+      if (!standaloneAccount && !pw) { showMsg("err", "읽기모드 계정 pw를 입력하세요."); return; }
       if (u === standaloneAccount && !pw) { showToast("바뀐 내용이 없습니다."); return; }
       const btn = document.getElementById("btnSaSave");
       btn.disabled = true;
       try {
         await adminRpc("admin_set_standalone_account", { p_acc_user: u, p_acc_pw: pw || null });
         await load();
-        showMsg("ok", `읽기 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
+        showMsg("ok", `읽기모드 계정을 저장했습니다.${pw ? " (비밀번호 변경됨)" : ""}`);
         showToast("저장했습니다.");
       } catch (e) {
         showMsg("err", `저장하지 못했습니다: ${e.message}`);

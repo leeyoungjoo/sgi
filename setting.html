@@ -13,7 +13,7 @@
 <body>
   <div class="header">
     <h1>권 설정</h1>
-    <p>메인 화면(index.html)에 보이는 권 · 지역 · 지부와 권 계정을 정합니다</p>
+    <p>메인 화면(index.html)에 보이는 권 · 지역 · 지부와 계정을 정합니다</p>
   </div>
 
   <div class="container">
@@ -58,13 +58,13 @@
         <button class="btn" onclick="addRegion()">+ 지역 추가</button>
         <p class="help" style="font-size:0.78rem;color:#6b7280;margin-top:10px;">
           · branch명은 지부 주소에 쓰이는 영문 이름입니다 (sub.html?branch=branch명). 만든 뒤에는 바꿀 수 없습니다.<br>
-          · <b>지부 id/pw</b>: 지부 화면에서 <b>[편집]</b>을 누를 때 입력하는 계정입니다 (편집·저장용, 로그인용 아님). pw는 바꿀 때만 입력하세요. <b>권 계정과 다르게 정해야</b> 권 계정만 아는 사람이 수정할 수 없습니다.<br>
+          · <b>편집모드 계정</b>: 지부 화면에서 <b>[편집]</b>을 누를 때 입력하는 계정입니다 (편집·저장용, 로그인용 아님). pw는 바꿀 때만 입력하세요. <b>읽기모드 계정과 다르게 정해야</b> 읽기모드 계정만 아는 사람이 수정할 수 없습니다.<br>
           · 목록에서 뺀 지부는 지워지지 않고 <b>소속 없는 지부</b>로 옮겨집니다 (명단은 그대로 남음).
         </p>
       </div>
 
       <div class="card">
-        <h2>권 계정 <span class="sub">이 권의 모든 지부 화면에 로그인할 때 쓰는 계정 (읽기 모드 · 저장은 안 됨)</span></h2>
+        <h2>읽기모드 계정 <span class="sub">이 권의 모든 지부 화면에 로그인할 때 쓰는 계정 (읽기 모드 · 저장은 안 됨)</span></h2>
         <div class="row2">
           <div class="field">
             <label for="accUser">id</label>
@@ -161,13 +161,13 @@
             <button class="btn btn-icon" title="아래로" ${ri === n - 1 ? "disabled" : ""} onclick="moveRegion(${ri},1)">▼</button>
             <button class="btn btn-icon btn-danger" title="지역 빼기" onclick="removeRegion(${ri})">✕</button>
           </div>
-          <div class="col-head"><span>지부명</span><span>branch명 (영문)</span><span>지부 id</span><span>지부 pw</span><span></span></div>
+          <div class="col-head"><span>지부명</span><span>branch명 (영문)</span><span>편집모드 id</span><span>편집모드 pw</span><span></span></div>
           ${r.branches.map((b, bi) => `
             <div class="branch-row">
               <input type="text" value="${esc(b.name)}" placeholder="예: 아라지부" oninput="cur.regions[${ri}].branches[${bi}].name=this.value">
               <input type="text" value="${esc(b.branch)}" placeholder="예: ara" ${b.isNew ? "" : "disabled"} oninput="cur.regions[${ri}].branches[${bi}].branch=this.value.trim().toLowerCase()">
-              <input type="text" value="${esc(b.accUser || "")}" placeholder="${b.isNew ? "비우면 권 계정" : ""}" autocomplete="off" title="이 지부 명단만 저장할 수 있는 아이디" oninput="cur.regions[${ri}].branches[${bi}].accUser=this.value">
-              <input type="password" value="${esc(b.accPw || "")}" placeholder="${b.isNew ? "비우면 권 계정" : "변경 시에만 입력"}" autocomplete="new-password" title="비워 두면 지금 비밀번호를 그대로 씁니다" oninput="cur.regions[${ri}].branches[${bi}].accPw=this.value">
+              <input type="text" value="${esc(b.accUser || "")}" placeholder="${b.isNew ? "비우면 읽기모드 계정" : ""}" autocomplete="off" title="[편집]을 누를 때 입력하는 아이디" oninput="cur.regions[${ri}].branches[${bi}].accUser=this.value">
+              <input type="password" value="${esc(b.accPw || "")}" placeholder="${b.isNew ? "비우면 읽기모드 계정" : "변경 시에만 입력"}" autocomplete="new-password" title="비워 두면 지금 비밀번호를 그대로 씁니다" oninput="cur.regions[${ri}].branches[${bi}].accPw=this.value">
               <div class="ops">
                 <button class="btn btn-icon" title="위로" ${bi === 0 ? "disabled" : ""} onclick="moveBranch(${ri},${bi},-1)">▲</button>
                 <button class="btn btn-icon" title="아래로" ${bi === r.branches.length - 1 ? "disabled" : ""} onclick="moveBranch(${ri},${bi},1)">▼</button>
@@ -224,8 +224,8 @@
           bc.add(b.branch);
         }
       }
-      if (!cur.account) return "권 계정 id를 입력하세요.";
-      if (cur.isNew && !pw) return "권 계정 pw를 입력하세요.";
+      if (!cur.account) return "읽기모드 계정 id를 입력하세요.";
+      if (cur.isNew && !pw) return "읽기모드 계정 pw를 입력하세요.";
       return "";
     }
 
@@ -254,7 +254,7 @@
     async function deleteGwon() {
       if (cur.isNew) return;
       const n = cur.regions.reduce((a, r) => a + r.branches.filter(b => !b.isNew).length, 0);
-      if (!confirm(`${cur.name}을(를) 삭제할까요?\n소속 지부 ${n}곳은 지워지지 않고 소속 없는 지부로 옮겨지며, 권 계정은 삭제됩니다.`)) return;
+      if (!confirm(`${cur.name}을(를) 삭제할까요?\n소속 지부 ${n}곳은 지워지지 않고 소속 없는 지부로 옮겨지며, 읽기모드 계정은 삭제됩니다.`)) return;
       try {
         await adminRpc("admin_delete_gwon", { p_code: cur.code });
         await load();

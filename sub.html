@@ -985,7 +985,7 @@
     <div class="lock-card" id="lockCard">
       <div class="lock-icon">🔒</div>
       <div class="lock-title">로그인한 사람만 명단을 볼 수 있습니다</div>
-      <div class="lock-desc">회원 개인정보 보호를 위해 지부 계정으로 로그인해 주세요.</div>
+      <div class="lock-desc">회원 개인정보 보호를 위해 읽기모드 계정으로 로그인해 주세요.</div>
       <button class="btn btn-gh-save" onclick="openLogin()">로그인</button>
     </div>
 
@@ -1116,7 +1116,7 @@
       </div>
       <form id="loginForm" onsubmit="event.preventDefault(); doLogin();" autocomplete="on">
       <div class="modal-body">
-        <p class="help">권 계정으로 로그인하면 명단을 볼 수 있습니다. 수정하려면 로그인 후 상단 <b>[편집]</b>을 누르고 지부 계정을 입력하세요.</p>
+        <p class="help">읽기모드 계정으로 로그인하면 명단을 볼 수 있습니다. 수정하려면 로그인 후 상단 <b>[편집]</b>을 누르고 편집모드 계정을 입력하세요.</p>
         <div class="form-group">
           <label for="lUser">아이디</label>
           <input type="text" id="lUser" name="username" autocomplete="username" autocapitalize="off">
@@ -1146,13 +1146,13 @@
       </div>
       <form id="editForm" onsubmit="event.preventDefault(); doEditUnlock();" autocomplete="off">
       <div class="modal-body">
-        <p class="help"><b id="editBranchName">이 지부</b>의 지부 계정을 입력하면 편집할 수 있습니다. [편집 끝]을 누르면 다시 읽기 모드가 되고, 다음에 편집할 때 다시 입력해야 합니다.</p>
+        <p class="help"><b id="editBranchName">이 지부</b>의 편집모드 계정을 입력하면 편집할 수 있습니다. [편집 끝]을 누르면 다시 읽기 모드가 되고, 다음에 편집할 때 다시 입력해야 합니다.</p>
         <div class="form-group">
-          <label for="eUser">지부 아이디</label>
+          <label for="eUser">편집모드 아이디</label>
           <input type="text" id="eUser" autocomplete="off" autocapitalize="off">
         </div>
         <div class="form-group">
-          <label for="ePw">지부 비밀번호</label>
+          <label for="ePw">편집모드 비밀번호</label>
           <input type="password" id="ePw" autocomplete="off">
         </div>
       </div>
@@ -1465,7 +1465,7 @@
     function canEditNow() { return !!auth && editMode && !!editAuth; }
     function needEdit() {
       if (!auth) openLogin();
-      else showToast("상단 [편집]을 누르고 지부 계정을 입력하면 수정할 수 있습니다.");
+      else showToast("상단 [편집]을 누르고 편집모드 계정을 입력하면 수정할 수 있습니다.");
     }
     document.body.classList.toggle("readonly", !canEditNow());
 
@@ -1606,7 +1606,7 @@
       if (e) {
         e.style.display = auth ? "" : "none";
         e.textContent = editMode ? "✔ 편집 끝" : "✏️ 편집";
-        e.title = editMode ? "편집을 마치고 읽기 모드로" : "지부 계정을 입력하고 명단 수정하기";
+        e.title = editMode ? "편집을 마치고 읽기 모드로" : "편집모드 계정을 입력하고 명단 수정하기";
       }
     }
     function applyReadonly() {
@@ -1814,7 +1814,7 @@
         const text = err.text || err.message || String(err);
         if (err.code === "login") {  // 지부 계정이 바뀐 경우: 로그아웃하지 않고 읽기 모드로
           editAuth = null; editMode = false; updateLoginButton(); renderAll();
-          alert("지부 계정이 바뀌어 저장하지 못했습니다. 수정 내용은 화면에 남아 있습니다. [편집]을 눌러 새 지부 계정을 입력한 뒤 다시 저장하세요.");
+          alert("편집모드 계정이 바뀌어 저장하지 못했습니다. 수정 내용은 화면에 남아 있습니다. [편집]을 눌러 새 편집모드 계정을 입력한 뒤 다시 저장하세요.");
           return;
         }
         setSync("err", `저장 실패: ${text}`);
@@ -1849,7 +1849,7 @@
     async function doEditUnlock() {
       const user = document.getElementById("eUser").value.trim();
       const pw = document.getElementById("ePw").value;
-      if (!user || !pw) { showToast("지부 아이디와 비밀번호를 입력하세요."); return; }
+      if (!user || !pw) { showToast("편집모드 아이디와 비밀번호를 입력하세요."); return; }
       const btn = document.getElementById("btnDoEdit");
       btn.disabled = true;
       try {
@@ -1857,7 +1857,7 @@
           method: "POST", headers: sbHeaders(), body: JSON.stringify({ p_branch: BRANCH, p_user: user, p_pw: pw })
         });
         if (!res.ok) throw new Error((await sbError(res)).text);
-        if (!(await res.json())) { alert("지부 아이디 또는 비밀번호가 올바르지 않습니다."); document.getElementById("ePw").value = ""; return; }
+        if (!(await res.json())) { alert("편집모드 아이디 또는 비밀번호가 올바르지 않습니다."); document.getElementById("ePw").value = ""; return; }
         editAuth = { user, pw };
         const then = afterEditUnlock;
         closeEditUnlock();
@@ -2451,7 +2451,7 @@
       const ro = !canEditNow();
       document.querySelectorAll("#memberModal .modal-body input, #memberModal .modal-body select, #memberModal .modal-body textarea").forEach(el => { el.disabled = ro; });
       document.getElementById("memberFooter").innerHTML = ro
-        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">${auth ? "상단 [편집]을 누르고 지부 계정을 입력하면 수정할 수 있어요" : "로그인하면 수정할 수 있어요"}</span>
+        ? `<span class="help" style="margin-right:auto;align-self:center;font-size:12px;">${auth ? "상단 [편집]을 누르고 편집모드 계정을 입력하면 수정할 수 있어요" : "로그인하면 수정할 수 있어요"}</span>
            <button class="btn btn-cancel-modal" onclick="closeModal()">닫기</button>`
         : `<button class="btn btn-del-member" onclick="deleteFromModal()">삭제</button>
            <button class="btn btn-cancel-modal" onclick="closeModal()">취소</button>
@@ -2744,7 +2744,7 @@
       }).join("");
       document.getElementById("msgForm").style.display = canEditNow() ? "flex" : "none";
       document.getElementById("msgLoginNote").style.display = canEditNow() ? "none" : "block";
-      document.getElementById("msgLoginNote").textContent = auth ? "상단 [편집]을 누르고 지부 계정을 입력하면 슬로건과 지부 목표를 입력할 수 있습니다." : "로그인하면 슬로건과 지부 목표를 입력할 수 있습니다.";
+      document.getElementById("msgLoginNote").textContent = auth ? "상단 [편집]을 누르고 편집모드 계정을 입력하면 슬로건과 지부 목표를 입력할 수 있습니다." : "로그인하면 슬로건과 지부 목표를 입력할 수 있습니다.";
       document.getElementById("msgFooter").innerHTML = canEditNow()
         ? `<button class="btn btn-cancel-modal" onclick="closeMessages()">닫기</button>
            <button class="btn btn-save-modal" id="btnMsgSave" onclick="saveMessage()">저장</button>`
