@@ -1126,7 +1126,7 @@
           <input type="password" id="lPw" name="password" autocomplete="current-password">
         </div>
         <label class="help" style="display:flex;align-items:center;gap:6px;">
-          <input type="checkbox" id="lRemember" checked> 이 기기에 로그인 정보 기억
+          <input type="checkbox" id="lRemember" checked> 로그아웃 후에도 아이디·비밀번호 기억
         </label>
       </div>
       <div class="modal-footer">
@@ -1469,7 +1469,7 @@
     }
     document.body.classList.toggle("readonly", !canEditNow());
 
-    // "이 기기에 로그인 정보 기억": 로그아웃해도 아이디·비밀번호를 남겨 두고 다음 로그인 창에 미리 채움
+    // "로그아웃 후에도 아이디·비밀번호 기억": 로그아웃해도 아이디·비밀번호를 남겨 두고 다음 로그인 창에 미리 채움
     const SAVED_LOGIN = "rosterSavedLogin";
     const SAVED_LOGIN_OFF = "rosterSavedLoginOff";
     function loadSavedLogin() {
@@ -1545,9 +1545,8 @@
       if (!res.ok) {
         const e = await sbError(res);
         if (e.code === "login") {  // 저장해 둔 계정이 이 지부 계정이 아님 → 다시 로그인
+          // 저장된 로그인은 지우지 않음 (다른 지부에서는 계속 로그인 상태 유지)
           auth = null;
-          localStorage.removeItem("rosterAuth");
-          sessionStorage.removeItem("rosterAuth");
           throw Object.assign(new Error(e.text), { code: LOGIN_REQUIRED });
         }
         if (/unknown_branch|지부를 찾을/.test(e.text)) throw new Error(`'${escapeHtml(BRANCH_PARAM)}' 지부를 찾을 수 없습니다. <a href="index.html">전체 현황으로</a>`);
@@ -1918,7 +1917,9 @@
         if (!(await res.json())) { alert("아이디 또는 비밀번호가 올바르지 않습니다."); return; }
         auth = { user, pw };
         const remember = document.getElementById("lRemember").checked;
-        (remember ? localStorage : sessionStorage).setItem("rosterAuth", JSON.stringify(auth));
+        // 로그인은 [로그아웃]을 누를 때까지 유지 (앱·브라우저를 닫아도 유지)
+        localStorage.setItem("rosterAuth", JSON.stringify(auth));
+        sessionStorage.removeItem("rosterAuth");
         if (remember) {
           localStorage.setItem(SAVED_LOGIN, JSON.stringify(auth));
           localStorage.removeItem(SAVED_LOGIN_OFF);
