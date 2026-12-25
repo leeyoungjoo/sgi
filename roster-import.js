@@ -249,9 +249,18 @@ function renderImportPreview() {
     </div>`;
   });
   if (cfgChanged) html += `<p class="imp-msg">지부 설정에 없던 지구·반이 추가됩니다: 지구 ${escapeHtml(base.config.districts.join(", "))}</p>`;
-  html += `<p class="imp-msg">참석한 달은 파일의 해당 연도만 바꾸고, 다른 연도 기록과 활동자·기원자는 그대로 둡니다.</p>
+  html += `<p class="imp-msg">참석한 달은 파일의 해당 연도만 바꾸고, 다른 연도 기록과 활동자·기원자는 그대로 둡니다.${importPending.newMembers ? " 회우 명단은 반별·이름 가나다순으로 정렬됩니다." : ""}</p>
     <button type="button" class="btn btn-save-modal imp-apply" onclick="applyImport()">명단에 반영하고 저장</button>`;
   box.innerHTML = html;
+}
+
+function sortByGroupName(list, cfg) {
+  const ds = cfg.districts || [];
+  const order = (arr, v) => { const i = arr.indexOf(v); return i < 0 ? arr.length : i; };
+  list.sort((a, b) =>
+    order(ds, a.district) - order(ds, b.district) ||
+    order((cfg.groups || {})[a.district] || [], a.group || "") - order((cfg.groups || {})[b.district] || [], b.group || "") ||
+    (a.name || "").localeCompare(b.name || "", "ko"));
 }
 
 function applyImport() {
@@ -262,6 +271,7 @@ function applyImport() {
   if (res.newMembers) parts.push(`회우 추가 ${res.newMembers.added.length}·변경 ${res.newMembers.changed.length}${importDeleteMissing.newMembers ? `·삭제 ${res.newMembers.missing.length}` : ""}`);
   const del = (importDeleteMissing.fourBu && res.fourBu?.missing.length) || (importDeleteMissing.newMembers && res.newMembers?.missing.length);
   if (del && !confirm(`파일에 없는 사람을 명단에서 삭제합니다.\n${parts.join("\n")}\n\n계속할까요?`)) return;
+  if (res.newMembers) sortByGroupName(base.newMembers, base.config);  // 회우 명단: 지구 → 반(지부 설정 순서) → 이름 가나다순
   state.config = base.config;
   state.fourBu = base.fourBu;
   state.newMembers = base.newMembers;
