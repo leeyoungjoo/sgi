@@ -20,6 +20,7 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <script src="app-manifest.js?v=4"></script>
+  <script src="roster-import.js?v=1" defer></script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -227,6 +228,24 @@
     .form-group select { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 0.94rem; font-family: inherit; background: #fff; color: var(--text); }
     .modal-footer .btn-del-member { background: #fee2e2; color: #b91c1c; margin-right: auto; }
     .cgroups { display: flex; flex-direction: column; gap: 8px; }
+    .imp-box { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 8px; }
+    .imp-head { font-weight: 700; color: #1e3a5f; font-size: 14px; }
+    .imp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; color: #334155; }
+    .imp-pick { cursor: pointer; padding: 7px 14px; border-radius: 8px; background: #0f766e; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .imp-pick:hover { background: #115e59; }
+    .imp-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .imp-title { font-weight: 700; color: #1e3a5f; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .imp-files { font-weight: 400; color: #64748b; font-size: 12px; flex: 1; }
+    .imp-x { border: none; background: none; font-size: 18px; color: #94a3b8; cursor: pointer; line-height: 1; }
+    .imp-stats { display: flex; gap: 10px; flex-wrap: wrap; font-weight: 600; color: #475569; }
+    .imp-add { color: #15803d; } .imp-chg { color: #1d4ed8; } .imp-miss { color: #b45309; }
+    .imp-card details summary { cursor: pointer; color: #334155; }
+    .imp-names { color: #475569; line-height: 1.6; padding: 4px 0 2px 14px; }
+    .imp-del { display: flex; align-items: center; gap: 6px; color: #b45309; font-weight: 600; }
+    .imp-msg { font-size: 12px; color: #64748b; margin: 0; line-height: 1.5; }
+    .imp-err { color: #b91c1c; font-weight: 600; }
+    #impResult { display: flex; flex-direction: column; gap: 8px; }
+    .imp-apply { align-self: flex-end; }
     .cgroup-row { display: flex; align-items: center; gap: 8px; }
     .cgroup-row span { flex: none; min-width: 64px; font-size: 0.88rem; font-weight: 700; color: #374151; }
     .cgroup-row input { flex: 1; min-width: 0; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 0.92rem; font-family: inherit; }
@@ -1192,6 +1211,19 @@
           <input type="number" id="cTargetYF" min="0" placeholder="10">
         </div>
         <p class="help"><b>저장</b>을 누르면 바로 서버에 저장됩니다(로그인 필요). 지구 이름을 바꾸면 그 지구에 속한 회원의 지구도 함께 바뀝니다(순서대로 대응).</p>
+        <div class="imp-box">
+          <div class="imp-head">엑셀 파일로 명단 불러오기</div>
+          <div class="imp-row">
+            <span>4부 도전 명단</span>
+            <label class="imp-pick">파일 선택<input type="file" accept=".xls,.xlsx" multiple hidden onchange="onImportFiles('fourBu', this)"></label>
+          </div>
+          <div class="imp-row">
+            <span>회우 명단</span>
+            <label class="imp-pick">파일 선택<input type="file" accept=".xls,.xlsx" multiple hidden onchange="onImportFiles('newMembers', this)"></label>
+          </div>
+          <p class="help">신입·재입회 명단처럼 파일이 여러 개면 한 번에 함께 선택하세요. 파일은 이 기기에서만 읽고 어디에도 올리지 않으며, 미리보기를 확인한 뒤 [명단에 반영하고 저장]을 눌러야 저장됩니다.</p>
+          <div id="impResult"></div>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-cancel-modal" onclick="closeConfig()">취소</button>
@@ -3001,6 +3033,7 @@
       renderConfigGroups();
       document.getElementById("cTargetYM").value = c.targetYM ?? "";
       document.getElementById("cTargetYF").value = c.targetYF ?? "";
+      if (typeof renderImportPreview === "function") { importPending = { fourBu: null, newMembers: null }; renderImportPreview(); }
       document.getElementById("configModal").classList.add("show");
     }
 
